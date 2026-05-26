@@ -81,6 +81,7 @@ class UserPreference(models.Model):
     class NeedsImageFont(models.TextChoices):
         DEFAULT = "default", "Default"
         AIK_BKR = "aik-bkr", "Aik Bkr"
+        CELESTIAL = "celestial", "Celestial"
         ENOCHIAN = "enochian", "Enochian"
         THEBAN = "theban", "Theban"
 

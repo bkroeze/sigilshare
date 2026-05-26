@@ -1,65 +1,13 @@
 {% extends "sigils/base.html" %}
-{% load static %}
 {% block content %}
-<style>
-  @font-face {
-    font-family: "Sigil Aik Bkr";
-    src: url("{% static 'aikbkr/aiq-bkr-extended.otf.woff2' %}") format("woff2");
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Sigil Enochian";
-    src: url("{% static 'enochian/Schuelers-Enochian.ttf.woff' %}") format("woff");
-    font-display: swap;
-  }
-  @font-face {
-    font-family: "Sigil Theban";
-    src: url("{% static 'theban/Theban.ttf.woff' %}") format("woff");
-    font-display: swap;
-  }
-  .needs-image-title {
-    font-size: 1.35rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-  }
-  .needs-image-title.font-aik-bkr { font-family: "Sigil Aik Bkr", serif; }
-  .needs-image-title.font-enochian { font-family: "Sigil Enochian", serif; }
-  .needs-image-title.font-theban { font-family: "Sigil Theban", serif; }
-</style>
+{% include "sigils/_display_preferences_styles.html" %}
 <h1 class="ui header">Sigils Needing Images</h1>
-<form class="ui form" method="post">
-  {% csrf_token %}
-  <div class="field">
-    <label>Obscuration</label>
-    <div class="ui buttons">
-      {% for value, label in modes %}
-        <button class="ui button {% if mode == value %}active primary{% endif %}" type="submit" name="mode" value="{{ value }}">{{ label }}</button>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="inline fields">
-    <label>Title font</label>
-    {% for value, label in fonts %}
-      <div class="field">
-        <div class="ui radio checkbox">
-          <input type="radio" name="font" value="{{ value }}" id="font-{{ value }}" {% if font == value %}checked{% endif %} onchange="this.form.submit()">
-          <label for="font-{{ value }}">{{ label }}</label>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
-  <div class="field">
-    <div class="ui checkbox">
-      <input type="checkbox" name="force_uppercase" id="force-uppercase" {% if force_uppercase %}checked{% endif %} onchange="this.form.submit()">
-      <label for="force-uppercase">Force uppercase</label>
-    </div>
-  </div>
-</form>
+{% include "sigils/_display_preferences_controls.html" %}
 <div class="ui divided list">
   {% for row in rows %}
     <div class="item">
       <div class="content">
-        <a class="needs-image-title font-{{ font }}" href="{% url 'sigils:detail' row.sigil.pk %}">{{ row.display_target }}</a>
+        <a class="sigil-display-title font-{{ font }}" href="{% url 'sigils:detail' row.sigil.pk %}">{{ row.display_target }}</a>
         <a class="ui tiny button" href="{% url 'sigils:attach_image' row.sigil.pk %}">Attach Image</a>
       </div>
     </div>

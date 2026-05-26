@@ -45,13 +45,50 @@ def _choose_candidate(user):
     return random.choices([item[0] for item in weighted], weights=[item[1] for item in weighted], k=1)[0]
 
 
+def _display_preferences_for(user):
+    return UserPreference.objects.get_or_create(user=user)[0]
+
+
+def _save_display_preferences(request, preferences):
+    mode = request.POST.get("mode", preferences.needs_image_view_mode)
+    font = request.POST.get("font", preferences.needs_image_font)
+    valid_modes = {choice[0] for choice in UserPreference.NeedsImageViewMode.choices}
+    valid_fonts = {choice[0] for choice in UserPreference.NeedsImageFont.choices}
+    if mode in valid_modes:
+        preferences.needs_image_view_mode = mode
+    if font in valid_fonts:
+        preferences.needs_image_font = font
+    preferences.needs_image_force_uppercase = request.POST.get("force_uppercase") == "on"
+    preferences.save(update_fields=["needs_image_view_mode", "needs_image_font", "needs_image_force_uppercase"])
+
+
+def _display_target(target, preferences):
+    if preferences.needs_image_view_mode == UserPreference.NeedsImageViewMode.ORIGINAL:
+        display_target = target
+    else:
+        display_target = obscure_target(target, preferences.needs_image_view_mode)
+    if preferences.needs_image_force_uppercase:
+        display_target = display_target.upper()
+    return display_target
+
+
+def _display_context(preferences):
+    return {
+        "mode": preferences.needs_image_view_mode,
+        "modes": UserPreference.NeedsImageViewMode.choices,
+        "font": preferences.needs_image_font,
+        "fonts": UserPreference.NeedsImageFont.choices,
+        "force_uppercase": preferences.needs_image_force_uppercase,
+    }
+
+
 @login_required
 def dashboard(request):
     visible = _visible_sigils(request.user)
     context = {
         "needs_image_count": Sigil.objects.filter(owner=request.user, status=Sigil.Status.NEEDS_IMAGE).count(),
         "ready_count": Sigil.activation_candidates_for(request.user).count(),
-        "active_count": visible.exclude(status=Sigil.Status.COMPLETE).count(),
+        "created_count": Sigil.objects.filter(owner=request.user).count(),
         "complete_count": visible.filter(status=Sigil.Status.COMPLETE).count(),
     }
     return render(request, "sigils/dashboard.html", context)
@@ -80,46 +117,32 @@ def bulk_create(request):
 
 @login_required
 def needs_images(request):
-    preferences, _ = UserPreference.objects.get_or_create(user=request.user)
+    preferences = _display_preferences_for(request.user)
     if request.method == "POST":
-        mode = request.POST.get("mode", preferences.needs_image_view_mode)
-        font = request.POST.get("font", preferences.needs_image_font)
-        valid_modes = {choice[0] for choice in UserPreference.NeedsImageViewMode.choices}
-        valid_fonts = {choice[0] for choice in UserPreference.NeedsImageFont.choices}
-        if mode in valid_modes:
-            preferences.needs_image_view_mode = mode
-        if font in valid_fonts:
-            preferences.needs_image_font = font
-        preferences.needs_image_force_uppercase = request.POST.get("force_uppercase") == "on"
-        preferences.save(update_fields=["needs_image_view_mode", "needs_image_font", "needs_image_force_uppercase"])
+        _save_display_preferences(request, preferences)
         return redirect("sigils:needs_images")
 
     sigils = Sigil.objects.filter(owner=request.user, status=Sigil.Status.NEEDS_IMAGE)
     rows = []
     for sigil in sigils:
-        display_target = sigil.target
-        if preferences.needs_image_view_mode != UserPreference.NeedsImageViewMode.ORIGINAL:
-            display_target = obscure_target(sigil.target, preferences.needs_image_view_mode)
-        if preferences.needs_image_force_uppercase:
-            display_target = display_target.upper()
-        rows.append({"sigil": sigil, "display_target": display_target})
+        rows.append({"sigil": sigil, "display_target": _display_target(sigil.target, preferences)})
+    context = {"rows": rows}
+    context.update(_display_context(preferences))
     return render(
         request,
         "sigils/needs_images.html",
-        {
-            "rows": rows,
-            "mode": preferences.needs_image_view_mode,
-            "modes": UserPreference.NeedsImageViewMode.choices,
-            "font": preferences.needs_image_font,
-            "fonts": UserPreference.NeedsImageFont.choices,
-            "force_uppercase": preferences.needs_image_force_uppercase,
-        },
+        context,
     )
 
 
 @login_required
 def sigil_detail(request, pk):
     sigil = get_object_or_404(_visible_sigils(request.user), pk=pk)
+    preferences = _display_preferences_for(request.user)
+    if request.method == "POST" and request.POST.get("display_preferences") == "1":
+        _save_display_preferences(request, preferences)
+        return redirect("sigils:detail", pk=sigil.pk)
+
     note_form = SigilNoteForm(request.POST or None)
     if request.method == "POST" and note_form.is_valid():
         note = note_form.save(commit=False)
@@ -127,12 +150,19 @@ def sigil_detail(request, pk):
         note.user = request.user
         note.save()
         return redirect("sigils:detail", pk=sigil.pk)
-    return render(request, "sigils/detail.html", {"sigil": sigil, "note_form": note_form})
+    context = {"sigil": sigil, "note_form": note_form, "display_target": _display_target(sigil.target, preferences)}
+    context.update(_display_context(preferences))
+    return render(request, "sigils/detail.html", context)
 
 
 @login_required
 def attach_image(request, pk):
     sigil = get_object_or_404(Sigil, pk=pk, owner=request.user)
+    preferences = _display_preferences_for(request.user)
+    if request.method == "POST" and request.POST.get("display_preferences") == "1":
+        _save_display_preferences(request, preferences)
+        return redirect("sigils:attach_image", pk=sigil.pk)
+
     if request.method == "POST":
         form = SigilImageForm(request.POST, request.FILES, instance=sigil)
         if form.is_valid():
@@ -141,7 +171,9 @@ def attach_image(request, pk):
             return render(request, "sigils/image_confirm.html", {"sigil": sigil})
     else:
         form = SigilImageForm(instance=sigil)
-    return render(request, "sigils/attach_image.html", {"sigil": sigil, "form": form})
+    context = {"sigil": sigil, "form": form, "display_target": _display_target(sigil.target, preferences)}
+    context.update(_display_context(preferences))
+    return render(request, "sigils/attach_image.html", context)
 
 
 @login_required
