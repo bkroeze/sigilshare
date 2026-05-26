@@ -143,6 +143,66 @@ class SigilWorkflowTests(TestCase):
         self.assertContains(response, "font-theban")
         self.assertContains(response, "theban/Theban.ttf.woff")
 
+    def test_needs_images_supports_celestial_font(self):
+        Sigil.objects.create(owner=self.alice, target="Get customers")
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:needs_images"),
+            {
+                "mode": UserPreference.NeedsImageViewMode.ORIGINAL,
+                "font": UserPreference.NeedsImageFont.CELESTIAL,
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:needs_images"))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.CELESTIAL)
+        response = self.client.get(reverse("sigils:needs_images"))
+        self.assertContains(response, "font-celestial")
+        self.assertContains(response, "celestial/Celestial-Bold.ttf.woff")
+
+    def test_detail_uses_and_saves_display_preferences(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "display_preferences": "1",
+                "mode": UserPreference.NeedsImageViewMode.ORIGINAL,
+                "font": UserPreference.NeedsImageFont.ENOCHIAN,
+                "force_uppercase": "on",
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.ENOCHIAN)
+        self.assertTrue(preferences.needs_image_force_uppercase)
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+        self.assertContains(response, "GET CUSTOMERS")
+        self.assertContains(response, "font-enochian")
+
+    def test_attach_image_uses_and_saves_display_preferences(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:attach_image", args=[sigil.pk]),
+            {
+                "display_preferences": "1",
+                "mode": UserPreference.NeedsImageViewMode.ORIGINAL,
+                "font": UserPreference.NeedsImageFont.CELESTIAL,
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:attach_image", args=[sigil.pk]))
+        response = self.client.get(reverse("sigils:attach_image", args=[sigil.pk]))
+        self.assertContains(response, "Get customers")
+        self.assertContains(response, "font-celestial")
+
     def test_needs_images_defaults_to_default_font_without_uppercase(self):
         Sigil.objects.create(owner=self.alice, target="Get customers")
         self.client.force_login(self.alice)

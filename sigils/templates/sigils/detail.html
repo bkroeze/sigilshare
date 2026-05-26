@@ -1,8 +1,10 @@
 {% extends "sigils/base.html" %}
 {% block content %}
+{% include "sigils/_display_preferences_styles.html" %}
 <h1 class="ui header">Sigil #{{ sigil.pk }}</h1>
+{% include "sigils/_display_preferences_controls.html" %}
 <div class="ui segment">
-  <p><strong>Target:</strong> {{ sigil.target }}</p>
+  <p><strong>Target:</strong> <span class="sigil-display-title font-{{ font }}">{{ display_target }}</span></p>
   <p><strong>Target group:</strong> {{ sigil.target_group|default:"None" }}</p>
   <p><strong>Status:</strong> {{ sigil.get_status_display }}</p>
   <p><strong>Image attached:</strong> {{ sigil.has_image|yesno:"Yes,No" }}</p>

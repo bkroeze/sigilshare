@@ -1,7 +1,9 @@
 {% extends "sigils/base.html" %}
 {% block content %}
+{% include "sigils/_display_preferences_styles.html" %}
 <h1 class="ui header">Attach Image</h1>
-<p>{{ sigil.target }}</p>
+{% include "sigils/_display_preferences_controls.html" %}
+<p class="sigil-display-title font-{{ font }}">{{ display_target }}</p>
 <form class="ui form" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   {{ form.as_p }}
