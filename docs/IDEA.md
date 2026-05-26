@@ -46,6 +46,7 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
 - sigils should be updatable here (not the target text or image), and should include the ability to add notes, as well as to mark it "complete" with a "success/fail/not-applicable" status for the resolution.
   - sigils should be able to be shared to groups from this page as well
 - Sigils needing Images
+  - target display preferences for obscuration, title font, and uppercase are shared with detail and attach-image views
 - Sigil Tracker - lists by target, by default showing activated but not yet marked complete sigils but allowing filtering and sorting/filtering on dates, status, activation count, etc.
 
 **Sigil Fields**
@@ -69,5 +70,4 @@ Fomantic UI for CSS/interativity
 django-htmx for primary client/server strategy
 
 sqlite for the DB
-
 
