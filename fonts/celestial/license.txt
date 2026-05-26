@@ -1,4 +1,13 @@
 Celestial by Pixel Sagas - Neale Davidson
-(https://www.pixelsagas.com) is licensed free for personal use.
+https://www.pixelsagas.com
 
-Source archives commonly include "Font License.txt.txt" with the font files.
+Pixel Sagas documents its font license at:
+https://www.pixelsagas.com/?page_id=8484
+
+That license page states that Pixel Sagas fonts are licensed under the SIL Open
+Font License, Version 1.1, including use, modification, and redistribution with
+or without modification, provided the font is not sold as a standalone product
+and this license notice is included with redistribution.
+
+The Celestial archive is distributed with "Font License.txt.txt" alongside the
+font files.
