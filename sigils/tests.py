@@ -1,0 +1,178 @@
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilShare, UserPreference
+from .obscure import obscure_target, replace_numbers
+
+
+@override_settings(MEDIA_ROOT="/tmp/sigilshare-test-media")
+class SigilWorkflowTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.alice = User.objects.create_user(username="alice", email="alice@example.com", password="pass")
+        self.bob = User.objects.create_user(username="bob", email="bob@example.com", password="pass")
+
+    def _image(self, name="sigil.png"):
+        return SimpleUploadedFile(name, b"not-a-real-png", content_type="image/png")
+
+    def test_status_transitions(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 10 customers")
+        self.assertEqual(sigil.status, Sigil.Status.NEEDS_IMAGE)
+
+        sigil.image = self._image()
+        sigil.save()
+        sigil.refresh_status()
+        self.assertEqual(sigil.status, Sigil.Status.READY)
+
+        Activation.objects.create(sigil=sigil, user=self.alice)
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.status, Sigil.Status.ACTIVATED)
+
+        sigil.mark_complete(Sigil.Resolution.SUCCESS)
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.status, Sigil.Status.COMPLETE)
+
+    def test_user_cannot_activate_same_sigil_twice(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="One", image=self._image())
+        sigil.refresh_status()
+        Activation.objects.create(sigil=sigil, user=self.bob)
+
+        self.assertFalse(Sigil.activation_candidates_for(self.bob).filter(pk=sigil.pk).exists())
+
+    def test_shared_group_sigil_appears_for_active_member(self):
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        GroupMembership.objects.create(group=group, user=self.bob, status=GroupMembership.Status.ACTIVE)
+        sigil = Sigil.objects.create(owner=self.alice, target="Shared", image=self._image())
+        sigil.refresh_status()
+        SigilShare.objects.create(sigil=sigil, group=group)
+
+        self.assertTrue(Sigil.activation_candidates_for(self.bob).filter(pk=sigil.pk).exists())
+
+    def test_invitation_requires_all_active_member_approvals(self):
+        carol = get_user_model().objects.create_user(username="carol", email="carol@example.com", password="pass")
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        GroupMembership.objects.create(group=group, user=self.bob, status=GroupMembership.Status.ACTIVE)
+
+        invitation = GroupInvitation.objects.create(group=group, invited_user=carol, invited_by=self.alice)
+        invitation.approve(self.alice)
+        self.assertFalse(GroupMembership.objects.filter(group=group, user=carol, status=GroupMembership.Status.ACTIVE).exists())
+
+        invitation.approve(self.bob)
+        self.assertTrue(GroupMembership.objects.filter(group=group, user=carol, status=GroupMembership.Status.ACTIVE).exists())
+
+    def test_detail_and_tracker_do_not_render_image_url(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Hidden image", image=self._image("hidden.png"))
+        sigil.refresh_status()
+        self.client.force_login(self.alice)
+
+        detail = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+        tracker = self.client.get(reverse("sigils:tracker"), {"status": "ready"})
+
+        self.assertContains(detail, "Image attached")
+        self.assertNotContains(detail, "hidden.png")
+        self.assertContains(tracker, "Hidden image")
+        self.assertNotContains(tracker, "hidden.png")
+
+    def test_confirmation_accepts_geolocation(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Geo", image=self._image())
+        sigil.refresh_status()
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:confirm_activation", args=[sigil.pk]),
+            {
+                "note": "done",
+                "latitude": "45.000000",
+                "longitude": "-122.000000",
+                "accuracy_meters": "10.50",
+                "continue": "0",
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:dashboard"))
+        activation = Activation.objects.get(sigil=sigil, user=self.alice)
+        self.assertEqual(activation.note, "done")
+        self.assertEqual(str(activation.latitude), "45.000000")
+
+    def test_needs_images_defaults_to_original(self):
+        Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:needs_images"))
+
+        self.assertContains(response, "Get 1000 customers!")
+        self.assertContains(response, "Original")
+        self.assertEqual(response.context["mode"], UserPreference.NeedsImageViewMode.ORIGINAL)
+
+    def test_needs_images_saves_obscured_preference(self):
+        Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        self.client.force_login(self.alice)
+
+        response = self.client.post(reverse("sigils:needs_images"), {"mode": UserPreference.NeedsImageViewMode.OBSCURED_OG})
+        self.assertRedirects(response, reverse("sigils:needs_images"))
+
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_view_mode, UserPreference.NeedsImageViewMode.OBSCURED_OG)
+        response = self.client.get(reverse("sigils:needs_images"))
+        self.assertNotContains(response, "Get 1000 customers!")
+
+    def test_needs_images_saves_font_and_uppercase_preferences(self):
+        Sigil.objects.create(owner=self.alice, target="Get customers")
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:needs_images"),
+            {
+                "mode": UserPreference.NeedsImageViewMode.ORIGINAL,
+                "font": UserPreference.NeedsImageFont.THEBAN,
+                "force_uppercase": "on",
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:needs_images"))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.THEBAN)
+        self.assertTrue(preferences.needs_image_force_uppercase)
+
+        response = self.client.get(reverse("sigils:needs_images"))
+        self.assertContains(response, "GET CUSTOMERS")
+        self.assertContains(response, "font-theban")
+        self.assertContains(response, "theban/Theban.ttf.woff")
+
+    def test_needs_images_defaults_to_default_font_without_uppercase(self):
+        Sigil.objects.create(owner=self.alice, target="Get customers")
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:needs_images"))
+
+        self.assertEqual(response.context["font"], UserPreference.NeedsImageFont.DEFAULT)
+        self.assertFalse(response.context["force_uppercase"])
+        self.assertContains(response, "font-default")
+
+    def test_replace_numbers_writes_numbers_as_words(self):
+        self.assertEqual(replace_numbers("Get 1000 customers by 21 days"), "Get one thousand customers by twenty one days")
+
+    def test_obscured_og_removes_vowels_repeat_characters_spacing_and_punctuation(self):
+        result = obscure_target("Get 1000 customers!", UserPreference.NeedsImageViewMode.OBSCURED_OG)
+
+        self.assertTrue(set(result).issubset(set("gtnhdscrm")))
+        self.assertEqual(len(result), len(set(result)))
+        self.assertNotRegex(result, r"[aeiou\s\d!]")
+
+    def test_obscured_output_is_not_stable(self):
+        outputs = {obscure_target("Get 1000 customers!", UserPreference.NeedsImageViewMode.OBSCURED_BK) for _ in range(20)}
+
+        self.assertGreater(len(outputs), 1)
+
+    def test_obscured_bk_keeps_dollar_pound_and_hash_signs(self):
+        result = obscure_target("Win $1000, £500, and #1 ranking!", UserPreference.NeedsImageViewMode.OBSCURED_BK)
+
+        self.assertIn("$", result)
+        self.assertIn("£", result)
+        self.assertIn("#", result)
+        self.assertNotIn(",", result)
+        self.assertNotIn("!", result)

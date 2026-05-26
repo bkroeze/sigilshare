@@ -1,0 +1,261 @@
+import random
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
+from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from .forms import (
+    ActivationForm,
+    BulkSigilForm,
+    GroupForm,
+    InviteForm,
+    ShareForm,
+    SigilCompleteForm,
+    SigilImageForm,
+    SigilNoteForm,
+)
+from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilNote, SigilShare
+from .models import UserPreference
+from .obscure import obscure_target
+
+
+def _visible_sigils(user):
+    active_groups = SigilGroup.objects.filter(memberships__user=user, memberships__status=GroupMembership.Status.ACTIVE)
+    return Sigil.objects.filter(Q(owner=user) | Q(shares__group__in=active_groups)).distinct()
+
+
+def _choose_candidate(user):
+    candidates = list(Sigil.activation_candidates_for(user))
+    if not candidates:
+        return None
+    robofish = [s for s in candidates if s.is_robofish]
+    if robofish and random.randint(1, 5) == 1:
+        return random.choice(robofish)
+    now = timezone.now()
+    weighted = []
+    for sigil in candidates:
+        age_days = max((now - sigil.created_at).days, 0)
+        weight = min(age_days + 1, 30)
+        weighted.append((sigil, weight))
+    return random.choices([item[0] for item in weighted], weights=[item[1] for item in weighted], k=1)[0]
+
+
+@login_required
+def dashboard(request):
+    visible = _visible_sigils(request.user)
+    context = {
+        "needs_image_count": Sigil.objects.filter(owner=request.user, status=Sigil.Status.NEEDS_IMAGE).count(),
+        "ready_count": Sigil.activation_candidates_for(request.user).count(),
+        "active_count": visible.exclude(status=Sigil.Status.COMPLETE).count(),
+        "complete_count": visible.filter(status=Sigil.Status.COMPLETE).count(),
+    }
+    return render(request, "sigils/dashboard.html", context)
+
+
+@login_required
+def bulk_create(request):
+    if request.method == "POST":
+        form = BulkSigilForm(request.POST)
+        if form.is_valid():
+            targets = [line.strip() for line in form.cleaned_data["targets"].splitlines() if line.strip()]
+            for target in targets:
+                Sigil.objects.create(
+                    owner=request.user,
+                    target=target,
+                    target_group=form.cleaned_data["target_group"],
+                    is_robofish=form.cleaned_data["is_robofish"],
+                )
+            messages.success(request, f"Created {len(targets)} sigils.")
+            return redirect("sigils:needs_images")
+    else:
+        form = BulkSigilForm()
+    target_groups = Sigil.objects.filter(owner=request.user).exclude(target_group="").values_list("target_group", flat=True).distinct()
+    return render(request, "sigils/bulk_create.html", {"form": form, "target_groups": target_groups})
+
+
+@login_required
+def needs_images(request):
+    preferences, _ = UserPreference.objects.get_or_create(user=request.user)
+    if request.method == "POST":
+        mode = request.POST.get("mode", preferences.needs_image_view_mode)
+        font = request.POST.get("font", preferences.needs_image_font)
+        valid_modes = {choice[0] for choice in UserPreference.NeedsImageViewMode.choices}
+        valid_fonts = {choice[0] for choice in UserPreference.NeedsImageFont.choices}
+        if mode in valid_modes:
+            preferences.needs_image_view_mode = mode
+        if font in valid_fonts:
+            preferences.needs_image_font = font
+        preferences.needs_image_force_uppercase = request.POST.get("force_uppercase") == "on"
+        preferences.save(update_fields=["needs_image_view_mode", "needs_image_font", "needs_image_force_uppercase"])
+        return redirect("sigils:needs_images")
+
+    sigils = Sigil.objects.filter(owner=request.user, status=Sigil.Status.NEEDS_IMAGE)
+    rows = []
+    for sigil in sigils:
+        display_target = sigil.target
+        if preferences.needs_image_view_mode != UserPreference.NeedsImageViewMode.ORIGINAL:
+            display_target = obscure_target(sigil.target, preferences.needs_image_view_mode)
+        if preferences.needs_image_force_uppercase:
+            display_target = display_target.upper()
+        rows.append({"sigil": sigil, "display_target": display_target})
+    return render(
+        request,
+        "sigils/needs_images.html",
+        {
+            "rows": rows,
+            "mode": preferences.needs_image_view_mode,
+            "modes": UserPreference.NeedsImageViewMode.choices,
+            "font": preferences.needs_image_font,
+            "fonts": UserPreference.NeedsImageFont.choices,
+            "force_uppercase": preferences.needs_image_force_uppercase,
+        },
+    )
+
+
+@login_required
+def sigil_detail(request, pk):
+    sigil = get_object_or_404(_visible_sigils(request.user), pk=pk)
+    note_form = SigilNoteForm(request.POST or None)
+    if request.method == "POST" and note_form.is_valid():
+        note = note_form.save(commit=False)
+        note.sigil = sigil
+        note.user = request.user
+        note.save()
+        return redirect("sigils:detail", pk=sigil.pk)
+    return render(request, "sigils/detail.html", {"sigil": sigil, "note_form": note_form})
+
+
+@login_required
+def attach_image(request, pk):
+    sigil = get_object_or_404(Sigil, pk=pk, owner=request.user)
+    if request.method == "POST":
+        form = SigilImageForm(request.POST, request.FILES, instance=sigil)
+        if form.is_valid():
+            sigil = form.save()
+            sigil.refresh_status()
+            return render(request, "sigils/image_confirm.html", {"sigil": sigil})
+    else:
+        form = SigilImageForm(instance=sigil)
+    return render(request, "sigils/attach_image.html", {"sigil": sigil, "form": form})
+
+
+@login_required
+def complete_sigil(request, pk):
+    sigil = get_object_or_404(_visible_sigils(request.user), pk=pk)
+    form = SigilCompleteForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        sigil.mark_complete(form.cleaned_data["resolution"])
+        return redirect("sigils:detail", pk=sigil.pk)
+    return render(request, "sigils/complete.html", {"sigil": sigil, "form": form})
+
+
+@login_required
+def share_sigil(request, pk):
+    sigil = get_object_or_404(Sigil, pk=pk, owner=request.user)
+    form = ShareForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        SigilShare.objects.filter(sigil=sigil).delete()
+        for group in form.cleaned_data["groups"]:
+            SigilShare.objects.get_or_create(sigil=sigil, group=group)
+        return redirect("sigils:detail", pk=sigil.pk)
+    form.fields["groups"].initial = sigil.shares.values_list("group_id", flat=True)
+    return render(request, "sigils/share.html", {"sigil": sigil, "form": form})
+
+
+@login_required
+def activation_feed(request):
+    sigil = _choose_candidate(request.user)
+    return render(request, "sigils/activation_feed.html", {"sigil": sigil})
+
+
+@login_required
+def confirm_activation(request, pk):
+    sigil = get_object_or_404(Sigil.activation_candidates_for(request.user), pk=pk)
+    form = ActivationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        activation = form.save(commit=False)
+        activation.sigil = sigil
+        activation.user = request.user
+        activation.save()
+        messages.success(request, "Activation recorded.")
+        if request.POST.get("continue") == "1":
+            return redirect("sigils:activation_feed")
+        return redirect("sigils:dashboard")
+    return render(request, "sigils/confirm_activation.html", {"sigil": sigil, "form": form})
+
+
+@login_required
+def groups(request):
+    groups_qs = SigilGroup.objects.filter(memberships__user=request.user, memberships__status=GroupMembership.Status.ACTIVE).distinct()
+    return render(request, "sigils/groups.html", {"groups": groups_qs})
+
+
+@login_required
+def group_new(request):
+    form = GroupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        group = form.save(commit=False)
+        group.creator = request.user
+        group.save()
+        GroupMembership.objects.create(group=group, user=request.user, status=GroupMembership.Status.ACTIVE)
+        return redirect("sigils:group_detail", pk=group.pk)
+    return render(request, "sigils/group_form.html", {"form": form})
+
+
+@login_required
+def group_detail(request, pk):
+    group = get_object_or_404(SigilGroup, pk=pk, memberships__user=request.user, memberships__status=GroupMembership.Status.ACTIVE)
+    return render(request, "sigils/group_detail.html", {"group": group})
+
+
+@login_required
+def group_invite(request, pk):
+    group = get_object_or_404(SigilGroup, pk=pk, memberships__user=request.user, memberships__status=GroupMembership.Status.ACTIVE)
+    form = InviteForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        invitation, _ = GroupInvitation.objects.get_or_create(group=group, invited_user=form.user, defaults={"invited_by": request.user})
+        invitation.approve(request.user)
+        return redirect("sigils:group_detail", pk=group.pk)
+    return render(request, "sigils/group_invite.html", {"group": group, "form": form})
+
+
+@login_required
+def approve_invitation(request, pk):
+    invitation = get_object_or_404(GroupInvitation, pk=pk)
+    if request.method != "POST":
+        raise PermissionDenied
+    invitation.approve(request.user)
+    return redirect("sigils:group_detail", pk=invitation.group.pk)
+
+
+@login_required
+def tracker(request):
+    sigils = _visible_sigils(request.user).annotate(activation_count=Count("activations", distinct=True))
+    status = request.GET.get("status", "activated")
+    if status:
+        sigils = sigils.filter(status=status)
+    target_group = request.GET.get("target_group", "")
+    if target_group:
+        sigils = sigils.filter(target_group=target_group)
+    groups = _visible_sigils(request.user).exclude(target_group="").values_list("target_group", flat=True).distinct()
+    return render(request, "sigils/tracker.html", {"sigils": sigils, "status": status, "target_groups": groups})
+
+
+@login_required
+def leaderboards(request):
+    User = get_user_model()
+    users = User.objects.annotate(
+        sigils_created=Count("sigils", distinct=True),
+        sigils_activated=Count("activations", distinct=True),
+        activated_not_complete=Count("sigils", filter=Q(sigils__status=Sigil.Status.ACTIVATED), distinct=True),
+    ).order_by("-sigils_created")
+    completed = Sigil.objects.filter(completed_at__isnull=False).annotate(
+        time_to_complete=ExpressionWrapper(F("completed_at") - F("created_at"), output_field=DurationField())
+    )
+    avg_time = completed.aggregate(value=Avg("time_to_complete"))["value"]
+    return render(request, "sigils/leaderboards.html", {"users": users, "avg_time": avg_time})

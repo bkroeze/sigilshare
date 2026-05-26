@@ -1,0 +1,19 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Confirm Activation</h1>
+<form class="ui form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="ui primary button" type="submit" name="continue" value="1">Save and Continue</button>
+  <button class="ui button" type="submit" name="continue" value="0">Save and Stop</button>
+</form>
+<script>
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(function(position) {
+    document.getElementById("id_latitude").value = position.coords.latitude.toFixed(6);
+    document.getElementById("id_longitude").value = position.coords.longitude.toFixed(6);
+    document.getElementById("id_accuracy_meters").value = position.coords.accuracy.toFixed(2);
+  });
+}
+</script>
+{% endblock %}

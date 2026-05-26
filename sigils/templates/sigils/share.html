@@ -1,0 +1,9 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Share Sigil</h1>
+<form class="ui form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="ui primary button" type="submit">Save Sharing</button>
+</form>
+{% endblock %}

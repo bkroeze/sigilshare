@@ -1,0 +1,19 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">{{ group.name }}</h1>
+<a class="ui button" href="{% url 'sigils:group_invite' group.pk %}">Invite User</a>
+<h2 class="ui header">Members</h2>
+<ul>
+{% for membership in group.memberships.all %}
+  <li>{{ membership.user.username }} - {{ membership.get_status_display }}</li>
+{% endfor %}
+</ul>
+<h2 class="ui header">Pending Invitations</h2>
+<ul>
+{% for invitation in group.invitations.all %}
+  {% if not invitation.accepted_at %}
+    <li>{{ invitation.invited_user.username }} approvals: {{ invitation.approved_by.count }}</li>
+  {% endif %}
+{% endfor %}
+</ul>
+{% endblock %}

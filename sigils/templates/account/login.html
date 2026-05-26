@@ -1,0 +1,11 @@
+{% extends "sigils/base.html" %}
+{% load socialaccount %}
+{% block content %}
+<h1 class="ui header">Sign In</h1>
+<form class="ui form" method="post" action="{% url 'account_login' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="ui primary button" type="submit">Sign In</button>
+</form>
+<a class="ui button" href="{% provider_login_url 'google' %}">Sign in with Google</a>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Invite to {{ group.name }}</h1>
+<form class="ui form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="ui primary button" type="submit">Invite</button>
+</form>
+{% endblock %}

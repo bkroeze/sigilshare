@@ -1,0 +1,12 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Bulk Input</h1>
+<form class="ui form" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% if target_groups %}
+    <p>Existing target groups: {{ target_groups|join:", " }}</p>
+  {% endif %}
+  <button class="ui primary button" type="submit">Create Sigils</button>
+</form>
+{% endblock %}

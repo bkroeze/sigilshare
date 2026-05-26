@@ -1,0 +1,12 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Groups</h1>
+<a class="ui primary button" href="{% url 'sigils:group_new' %}">New Group</a>
+<div class="ui divided list">
+{% for group in groups %}
+  <a class="item" href="{% url 'sigils:group_detail' group.pk %}">{{ group.name }}</a>
+{% empty %}
+  <p>No groups yet.</p>
+{% endfor %}
+</div>
+{% endblock %}

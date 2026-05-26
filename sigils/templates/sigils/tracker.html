@@ -1,0 +1,28 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Sigil Tracker</h1>
+<form class="ui form" method="get">
+  <select name="status">
+    <option value="">All statuses</option>
+    <option value="activated" {% if status == "activated" %}selected{% endif %}>Activated</option>
+    <option value="ready" {% if status == "ready" %}selected{% endif %}>Ready</option>
+    <option value="complete" {% if status == "complete" %}selected{% endif %}>Complete</option>
+    <option value="needs-image" {% if status == "needs-image" %}selected{% endif %}>Needs image</option>
+  </select>
+  <button class="ui button" type="submit">Filter</button>
+</form>
+<table class="ui celled table">
+  <thead><tr><th>Target</th><th>Status</th><th>Image</th><th>Activations</th><th>Updated</th></tr></thead>
+  <tbody>
+  {% for sigil in sigils %}
+    <tr>
+      <td><a href="{% url 'sigils:detail' sigil.pk %}">{{ sigil.target }}</a></td>
+      <td>{{ sigil.get_status_display }}</td>
+      <td>{{ sigil.has_image|yesno:"Yes,No" }}</td>
+      <td>{{ sigil.activation_count }}</td>
+      <td>{{ sigil.updated_at }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

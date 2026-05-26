@@ -1,0 +1,25 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Sigil #{{ sigil.pk }}</h1>
+<div class="ui segment">
+  <p><strong>Target:</strong> {{ sigil.target }}</p>
+  <p><strong>Target group:</strong> {{ sigil.target_group|default:"None" }}</p>
+  <p><strong>Status:</strong> {{ sigil.get_status_display }}</p>
+  <p><strong>Image attached:</strong> {{ sigil.has_image|yesno:"Yes,No" }}</p>
+  <p><strong>Activations:</strong> {{ sigil.activations.count }}</p>
+</div>
+<a class="ui button" href="{% url 'sigils:attach_image' sigil.pk %}">Attach/Replace Image</a>
+<a class="ui button" href="{% url 'sigils:share' sigil.pk %}">Share</a>
+<a class="ui button" href="{% url 'sigils:complete' sigil.pk %}">Mark Complete</a>
+<h2 class="ui header">Notes</h2>
+<form class="ui form" method="post">
+  {% csrf_token %}
+  {{ note_form.as_p }}
+  <button class="ui button" type="submit">Add Note</button>
+</form>
+<div class="ui divided list">
+{% for note in sigil.notes.all %}
+  <div class="item">{{ note.body }} <small>{{ note.created_at }}</small></div>
+{% endfor %}
+</div>
+{% endblock %}

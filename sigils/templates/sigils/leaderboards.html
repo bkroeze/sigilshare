@@ -1,0 +1,13 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Leaderboards</h1>
+<p>Average time to complete: {{ avg_time|default:"No completed sigils yet" }}</p>
+<table class="ui celled table">
+  <thead><tr><th>User</th><th>Created</th><th>Activated</th><th>Activated Not Complete</th></tr></thead>
+  <tbody>
+  {% for row in users %}
+    <tr><td>{{ row.username }}</td><td>{{ row.sigils_created }}</td><td>{{ row.sigils_activated }}</td><td>{{ row.activated_not_complete }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

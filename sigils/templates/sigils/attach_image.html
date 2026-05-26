@@ -1,0 +1,10 @@
+{% extends "sigils/base.html" %}
+{% block content %}
+<h1 class="ui header">Attach Image</h1>
+<p>{{ sigil.target }}</p>
+<form class="ui form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="ui primary button" type="submit">Upload and Confirm</button>
+</form>
+{% endblock %}
