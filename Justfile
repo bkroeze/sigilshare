@@ -10,28 +10,28 @@ sync:
     uv sync
 
 run host="127.0.0.1" port="8000":
-    {{manage}} runserver {{host}}:{{port}}
+    {{ manage }} runserver {{ host }}:{{ port }}
 
 migrate:
-    {{manage}} migrate
+    {{ manage }} migrate
 
 makemigrations app="":
-    {{manage}} makemigrations {{app}}
+    {{ manage }} makemigrations {{ app }}
 
 shell:
-    {{manage}} shell
+    {{ manage }} shell
 
 createsuperuser:
-    {{manage}} createsuperuser
+    {{ manage }} createsuperuser
 
 test:
-    {{manage}} test
+    {{ manage }} test
 
 collectstatic:
-    {{manage}} collectstatic --noinput
+    {{ manage }} collectstatic --noinput
 
 check:
-    {{manage}} check
+    {{ manage }} check
 
 manage *args:
-    {{manage}} {{args}}
+    {{ manage }} {{ args }}
