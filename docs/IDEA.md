@@ -24,7 +24,7 @@ Note that adding an image to a sigil target should show *that* an image is attac
 
 Once a sigil is created, it is ready for "Activation". Once it has been activated at least once by any user, it is never shown again in any activation view for THAT user.
 
-Sigils are activated using their image alone on a full-screen view with no other text.  The user will click on the screen to indicate they have activated it. On confirm, this saves the time date user and place of activation.  The confirmation form should allow for a free-text "note" about the activation.
+Sigils are activated using their image alone in a full-screen black modal with no other text.  The image should be centered, proportionally contained, and padded by a 20px black fringe.  The user will click on the screen to indicate they have activated it. On confirm, this saves the time date user and place of activation.  The confirmation form should allow for a free-text "note" about the activation.
 
 Sigils are not chosen to be activated, instead they are presented in a special view, the "activation feed".  That feed presents one ready-for-activation Sigil at a time in randomized order with a slight older-is-better weight to the random sort, asking if the user wants to continue until they say no.
 
@@ -47,6 +47,7 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
   - sigils should be able to be shared to groups from this page as well
 - Sigils needing Images
   - target display preferences for obscuration, title font, and uppercase are shared with detail and attach-image views
+  - detail views also include transient target controls for font size, per-letter muting, letter shuffling, and random per-letter rotation; these do not persist back to the sigil.
 - Sigil Tracker - lists by target, by default showing activated but not yet marked complete sigils but allowing filtering and sorting/filtering on dates, status, activation count, etc.
 
 **Sigil Fields**
@@ -71,3 +72,4 @@ django-htmx for primary client/server strategy
 
 sqlite for the DB
 
+Use `just` as the preferred developer command wrapper.  Common entry points include `just sync`, `just run`, `just migrate`, `just makemigrations`, `just test`, `just check`, `just collectstatic`, and `just manage <args>`.
