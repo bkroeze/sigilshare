@@ -3,8 +3,16 @@
 {% include "sigils/_display_preferences_styles.html" %}
 <h1 class="ui header">Sigil #{{ sigil.pk }}</h1>
 {% include "sigils/_display_preferences_controls.html" %}
+<section class="sigil-target-display" style="--sigil-target-font-size: 20px;">
+  <span class="sigil-display-title font-{{ font }}">{{ display_target }}</span>
+</section>
+<div class="sigil-target-font-size-control">
+  <label for="target-font-size">Target font size: <span id="target-font-size-value">20px</span></label>
+  <input id="target-font-size" type="range" min="20" max="96" step="1" value="20">
+  <button class="ui button" id="target-shuffle" type="button">Shuffle</button>
+  <button class="ui button" id="target-rotate" type="button" aria-pressed="false">Rotate</button>
+</div>
 <div class="ui segment">
-  <p><strong>Target:</strong> <span class="sigil-display-title font-{{ font }}">{{ display_target }}</span></p>
   <p><strong>Target group:</strong> {{ sigil.target_group|default:"None" }}</p>
   <p><strong>Status:</strong> {{ sigil.get_status_display }}</p>
   <p><strong>Image attached:</strong> {{ sigil.has_image|yesno:"Yes,No" }}</p>
@@ -24,4 +32,93 @@
   <div class="item">{{ note.body }} <small>{{ note.created_at }}</small></div>
 {% endfor %}
 </div>
+<script>
+  (function() {
+    var slider = document.getElementById("target-font-size");
+    var value = document.getElementById("target-font-size-value");
+    var target = document.querySelector(".sigil-target-display");
+    var title = document.querySelector(".sigil-target-display .sigil-display-title");
+    var shuffleButton = document.getElementById("target-shuffle");
+    var rotateButton = document.getElementById("target-rotate");
+    var isRotated = false;
+
+    if (!slider || !value || !target || !title || !shuffleButton || !rotateButton) {
+      return;
+    }
+
+    var targetText = title.textContent;
+    title.textContent = "";
+
+    Array.from(targetText).forEach(function(character) {
+      if (/\s/.test(character)) {
+        title.appendChild(document.createTextNode(character));
+        return;
+      }
+
+      var letter = document.createElement("button");
+      letter.className = "sigil-target-letter";
+      letter.type = "button";
+      letter.textContent = character;
+      letter.setAttribute("aria-pressed", "false");
+      letter.addEventListener("click", function() {
+        var isUsed = letter.classList.toggle("is-used");
+        letter.setAttribute("aria-pressed", isUsed ? "true" : "false");
+      });
+      title.appendChild(letter);
+    });
+
+    function updateTargetFontSize() {
+      var size = slider.value + "px";
+      target.style.setProperty("--sigil-target-font-size", size);
+      value.textContent = size;
+    }
+
+    function letters() {
+      return Array.from(title.querySelectorAll(".sigil-target-letter"));
+    }
+
+    function shuffleLetters() {
+      var letterButtons = letters();
+      var letterStates = letterButtons.map(function(letter) {
+        return {
+          text: letter.textContent,
+          isUsed: letter.classList.contains("is-used"),
+          transform: letter.style.transform
+        };
+      });
+
+      for (var i = letterStates.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var swap = letterStates[i];
+        letterStates[i] = letterStates[j];
+        letterStates[j] = swap;
+      }
+
+      letterButtons.forEach(function(letter, index) {
+        var state = letterStates[index];
+        letter.textContent = state.text;
+        letter.classList.toggle("is-used", state.isUsed);
+        letter.setAttribute("aria-pressed", state.isUsed ? "true" : "false");
+        letter.style.transform = state.transform;
+      });
+    }
+
+    function randomRotation() {
+      return Math.floor(Math.random() * 61) - 30;
+    }
+
+    function toggleRotations() {
+      isRotated = !isRotated;
+      rotateButton.setAttribute("aria-pressed", isRotated ? "true" : "false");
+      letters().forEach(function(letter) {
+        letter.style.transform = isRotated ? "rotate(" + randomRotation() + "deg)" : "";
+      });
+    }
+
+    slider.addEventListener("input", updateTargetFontSize);
+    shuffleButton.addEventListener("click", shuffleLetters);
+    rotateButton.addEventListener("click", toggleRotations);
+    updateTargetFontSize();
+  })();
+</script>
 {% endblock %}

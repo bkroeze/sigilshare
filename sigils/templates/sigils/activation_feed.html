@@ -1,8 +1,14 @@
 {% extends "sigils/base.html" %}
 {% block content %}
 {% if sigil %}
-  <a class="activation-screen" href="{% url 'sigils:confirm_activation' sigil.pk %}" aria-label="Activate sigil">
-    <img src="{{ sigil.image.url }}" alt="">
+  <a
+    class="activation-modal"
+    href="{% url 'sigils:confirm_activation' sigil.pk %}"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Activate sigil"
+  >
+    <img class="activation-modal__image" src="{{ sigil.image.url }}" alt="">
   </a>
 {% else %}
   <h1 class="ui header">No sigils available for activation.</h1>
