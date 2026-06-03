@@ -60,6 +60,8 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
 - target_group: free text, but shows existing target_groups for this user as a selector for speed on the input forms.
 - status: needs-image, ready, activated, complete
 
+Sigil targets are stored in sqlite with a `b64:` base64 prefix as lightweight obscuration, not encryption.  The Django model decodes targets when loading and re-encodes them when saving; the migration encodes existing plaintext rows.
+
 Activations should be many to 1 sigil, and in a separate table.
 
 **Tech Stack**
