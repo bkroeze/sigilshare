@@ -1,18 +1,28 @@
 {% extends "sigils/base.html" %}
 {% block content %}
 {% include "sigils/_display_preferences_styles.html" %}
-<h1 class="ui header">Sigils Needing Images</h1>
+
+<h1 class="page-title">Awaiting Form</h1>
+<p class="text-dim mb-xl">These sigils need their visual vessels. Attach images to ready them for activation.</p>
+
 {% include "sigils/_display_preferences_controls.html" %}
-<div class="ui divided list">
+
+<div class="theme-list">
   {% for row in rows %}
-    <div class="item">
-      <div class="content">
-        <a class="sigil-display-title font-{{ font }}" href="{% url 'sigils:detail' row.sigil.pk %}">{{ row.display_target }}</a>
-        <a class="ui tiny button" href="{% url 'sigils:attach_image' row.sigil.pk %}">Attach Image</a>
+    <div class="theme-list-item">
+      <div class="item-content">
+        <div class="item-title">
+          <a class="sigil-display-title font-{{ font }}" href="{% url 'sigils:detail' row.sigil.pk %}">{{ row.display_target }}</a>
+        </div>
+        <div class="item-meta">Forged {{ row.sigil.created_at|date:"Y-m-d" }}</div>
       </div>
+      <a class="btn small primary" href="{% url 'sigils:attach_image' row.sigil.pk %}">Attach Image</a>
     </div>
   {% empty %}
-    <p>No sigils need images.</p>
+    <div class="empty-state">
+      <div class="empty-text">All sigils have their vessels. Well forged.</div>
+      <a class="btn primary" href="{% url 'sigils:bulk_create' %}">Forge More</a>
+    </div>
   {% endfor %}
 </div>
 {% endblock %}

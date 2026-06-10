@@ -1,10 +1,29 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Sigilshare</h1>
-<div class="ui four statistics">
-  <div class="statistic"><div class="value">{{ needs_image_count }}</div><div class="label">Need Images</div></div>
-  <div class="statistic"><div class="value">{{ ready_count }}</div><div class="label">Feed Ready</div></div>
-  <div class="statistic"><div class="value">{{ created_count }}</div><div class="label">Created</div></div>
-  <div class="statistic"><div class="value">{{ complete_count }}</div><div class="label">Complete</div></div>
+<h1 class="page-title">The Grimoire</h1>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ needs_image_count }}</div>
+    <div class="stat-label">Awaiting Form</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ ready_count }}</div>
+    <div class="stat-label">Ready to Activate</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ created_count }}</div>
+    <div class="stat-label">Forged</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ complete_count }}</div>
+    <div class="stat-label">Manifested</div>
+  </div>
+</div>
+
+<div class="btn-group">
+  <a class="btn primary" href="{% url 'sigils:bulk_create' %}">Forge New Sigils</a>
+  <a class="btn" href="{% url 'sigils:activation_feed' %}">Begin Activation</a>
+  <a class="btn" href="{% url 'sigils:needs_images' %}">Bestow Images</a>
 </div>
 {% endblock %}

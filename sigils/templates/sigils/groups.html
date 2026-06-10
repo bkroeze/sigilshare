@@ -1,12 +1,25 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Groups</h1>
-<a class="ui primary button" href="{% url 'sigils:group_new' %}">New Group</a>
-<div class="ui divided list">
-{% for group in groups %}
-  <a class="item" href="{% url 'sigils:group_detail' group.pk %}">{{ group.name }}</a>
-{% empty %}
-  <p>No groups yet.</p>
-{% endfor %}
+<h1 class="page-title">Your Covens</h1>
+
+<div class="theme-list mb-xl">
+  {% for group in groups %}
+    <div class="theme-list-item">
+      <div class="item-content">
+        <div class="item-title">
+          <a href="{% url 'sigils:group_detail' group.pk %}">{{ group.name }}</a>
+        </div>
+        <div class="item-meta">{{ group.active_members.count }} practitioner{{ group.active_members.count|pluralize }}</div>
+      </div>
+      <a class="btn small" href="{% url 'sigils:group_detail' group.pk %}">View</a>
+    </div>
+  {% empty %}
+    <div class="empty-state">
+      <div class="empty-text">You belong to no covens yet.</div>
+      <a class="btn primary" href="{% url 'sigils:group_new' %}">Form a Coven</a>
+    </div>
+  {% endfor %}
 </div>
+
+<a class="btn primary" href="{% url 'sigils:group_new' %}">Form a New Coven</a>
 {% endblock %}

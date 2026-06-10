@@ -1,12 +1,15 @@
 <!doctype html>
+{% load static %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sigilshare</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.3/dist/semantic.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/theme-mystical.css' %}">
   <style>
-    body { padding: 2rem 0; }
     .activation-modal {
       position: fixed;
       inset: 0;
@@ -26,22 +29,31 @@
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
 <body>
-  <main class="ui container">
-    {% if user.is_authenticated %}
-      <nav class="ui menu">
-        <a class="item" href="{% url 'sigils:dashboard' %}">Dashboard</a>
-        <a class="item" href="{% url 'sigils:bulk_create' %}">Bulk Input</a>
-        <a class="item" href="{% url 'sigils:needs_images' %}">Needs Images</a>
-        <a class="item" href="{% url 'sigils:activation_feed' %}">Activate</a>
-        <a class="item" href="{% url 'sigils:tracker' %}">Tracker</a>
-        <a class="item" href="{% url 'sigils:groups' %}">Groups</a>
-        <a class="item" href="{% url 'sigils:leaderboards' %}">Reports</a>
-      </nav>
-    {% endif %}
+  {% if user.is_authenticated %}
+    <nav class="app-nav">
+      <div class="nav-inner">
+        <a class="nav-brand" href="{% url 'sigils:dashboard' %}">Sigilshare</a>
+        <div class="nav-links">
+          <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'sigils:dashboard' %}">Dashboard</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'bulk_create' %} active{% endif %}" href="{% url 'sigils:bulk_create' %}">Bulk Input</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'needs_images' %} active{% endif %}" href="{% url 'sigils:needs_images' %}">Needs Images</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'activation_feed' %} active{% endif %}" href="{% url 'sigils:activation_feed' %}">Activate</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'tracker' %} active{% endif %}" href="{% url 'sigils:tracker' %}">Tracker</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'groups' %} active{% endif %}" href="{% url 'sigils:groups' %}">Groups</a>
+          <a class="nav-link{% if request.resolver_match.url_name == 'leaderboards' %} active{% endif %}" href="{% url 'sigils:leaderboards' %}">Reports</a>
+        </div>
+        <div class="nav-user">
+          <span>{{ user.username }}</span>
+        </div>
+      </div>
+    </nav>
+  {% endif %}
+
+  <div class="app-container">
     {% for message in messages %}
-      <div class="ui message">{{ message }}</div>
+      <div class="message{% if message.tags %} {{ message.tags }}{% endif %}">{{ message }}</div>
     {% endfor %}
     {% block content %}{% endblock %}
-  </main>
+  </div>
 </body>
 </html>

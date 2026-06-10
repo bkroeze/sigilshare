@@ -1,12 +1,28 @@
 {% extends "sigils/base.html" %}
 {% block content %}
 {% include "sigils/_display_preferences_styles.html" %}
-<h1 class="ui header">Attach Image</h1>
+
+<h1 class="page-title">Bestow an Image</h1>
+
+<div class="mb-lg">
+  <span class="sigil-badge">Sigil #{{ sigil.pk }}</span>
+</div>
+
+<div class="target-panel">
+  <div class="sigil-display-title font-{{ font }}">{{ display_target }}</div>
+</div>
+
 {% include "sigils/_display_preferences_controls.html" %}
-<p class="sigil-display-title font-{{ font }}">{{ display_target }}</p>
-<form class="ui form" method="post" enctype="multipart/form-data">
+
+<form method="post" enctype="multipart/form-data" class="prefs-form">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit">Upload and Confirm</button>
+  <div class="form-group">
+    <label class="form-label" for="{{ form.image.id_for_label }}">Sigil Image</label>
+    {{ form.image }}
+    {% if form.image.errors %}
+      <span class="form-error">{{ form.image.errors.0 }}</span>
+    {% endif %}
+  </div>
+  <button class="btn primary" type="submit">Bestow</button>
 </form>
 {% endblock %}

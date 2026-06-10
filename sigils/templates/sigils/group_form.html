@@ -1,9 +1,16 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">New Group</h1>
-<form class="ui form" method="post">
+<h1 class="page-title">Form a New Coven</h1>
+
+<form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit">Create</button>
+  <div class="form-group">
+    <label class="form-label" for="{{ form.name.id_for_label }}">Coven Name</label>
+    {{ form.name }}
+    {% if form.name.errors %}
+      <span class="form-error">{{ form.name.errors.0 }}</span>
+    {% endif %}
+  </div>
+  <button class="btn primary" type="submit">Form Coven</button>
 </form>
 {% endblock %}

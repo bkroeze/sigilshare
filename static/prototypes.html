@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sigilshare — Theme Prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════════════════
+   RESET & CHROME
+   ═══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#1a1a1e;color:#e0e0e0;min-height:100vh}
+.prototype-chrome{max-width:1400px;margin:0 auto;padding:2rem 1.5rem}
+
+/* Tab bar */
+.theme-tabs{display:flex;gap:0;margin-bottom:2rem;border-radius:10px;overflow:hidden;border:1px solid #333}
+.theme-tab{flex:1;padding:1rem 0.5rem;text-align:center;cursor:pointer;font-weight:600;font-size:0.85rem;letter-spacing:0.04em;text-transform:uppercase;border:none;background:#25252a;color:#888;transition:all 200ms ease;position:relative}
+.theme-tab:hover{color:#ccc;background:#2a2a32}
+.theme-tab.active{color:#fff;background:#1a1a1e}
+.theme-tab[data-theme="technomancer"].active{background:#0a0a0f;color:#00ff88;box-shadow:inset 0 -3px 0 #00ff88}
+.theme-tab[data-theme="minimal"].active{background:#fff;color:#1a1a1e;box-shadow:inset 0 -3px 0 #1a1a1e}
+.theme-tab[data-theme="mystical"].active{background:#1a0a2e;color:#d4a843;box-shadow:inset 0 -3px 0 #d4a843}
+.theme-tab[data-theme="calm"].active{background:#f5f0e8;color:#5b7b5e;box-shadow:inset 0 -3px 0 #5b7b5e}
+
+/* Theme panels */
+.theme-panel{display:none;border-radius:12px;overflow:hidden}
+.theme-panel.active{display:block}
+
+/* Page layout within panel */
+.page-section{margin-bottom:2.5rem}
+.page-section:last-child{margin-bottom:0}
+.page-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:0.75rem;opacity:0.5}
+
+/* ═══════════════════════════════════════════════════
+   THEME 1: TECHNOMANCER
+   ═══════════════════════════════════════════════════ */
+.t-technomancer{--bg:#0a0a0f;--surface:#12121a;--surface-hover:#18182a;--border:#1a1a2e;--border-glow:#252545;--text:#c8c8d4;--text-dim:#78788a;--heading:#e0e0ff;--accent:#00ff88;--accent-dim:rgba(0,255,136,0.15);--accent2:#ff006e;--accent2-dim:rgba(255,0,110,0.12);--accent3:#7b2fff;--success:#00ff88;--warning:#ffb800;--danger:#ff006e;--shadow:none;--radius:2px;--transition:120ms ease;--font-ui:'JetBrains Mono','IBM Plex Mono',monospace;--font-display:'JetBrains Mono',monospace;--font-body:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text);font-family:var(--font-body)}
+
+.t-technomancer .nav-bar{display:flex;align-items:center;gap:0;padding:0.5rem 0;margin-bottom:2.5rem;border-bottom:1px solid var(--border);font-family:var(--font-ui);font-size:0.8rem}
+.t-technomancer .nav-brand{color:var(--accent);font-weight:600;font-size:0.9rem;padding:0.4rem 0.8rem;margin-right:0.5rem;display:flex;align-items:center;gap:0.4rem}
+.t-technomancer .nav-brand::before{content:'>';opacity:0.6}
+.t-technomancer .nav-link{color:var(--text-dim);text-decoration:none;padding:0.4rem 0.8rem;border-radius:var(--radius);transition:all var(--transition)}
+.t-technomancer .nav-link:hover{color:var(--accent);background:var(--accent-dim)}
+.t-technomancer .nav-link.active{color:var(--accent);border-bottom:1px solid var(--accent)}
+
+.t-technomancer .page-title{font-family:var(--font-ui);font-size:1.1rem;color:var(--heading);margin-bottom:1.5rem;font-weight:400}
+.t-technomancer .page-title::before{content:'// ';color:var(--text-dim)}
+
+/* Stats cards */
+.t-technomancer .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.t-technomancer .stat-card{background:var(--surface);border:1px solid var(--border);padding:1.25rem;text-align:center;position:relative;overflow:hidden}
+.t-technomancer .stat-card::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,0.02) 2px,rgba(0,255,136,0.02) 4px);pointer-events:none}
+.t-technomancer .stat-card:hover{border-color:var(--accent-dim);box-shadow:0 0 20px var(--accent-dim)}
+.t-technomancer .stat-value{font-family:var(--font-ui);font-size:2.5rem;font-weight:600;color:var(--accent);text-shadow:0 0 12px var(--accent-dim);line-height:1}
+.t-technomancer .stat-label{font-family:var(--font-ui);font-size:0.65rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.1em;margin-top:0.5rem}
+
+/* Detail page */
+.t-technomancer .sigil-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.t-technomancer .sigil-id{font-family:var(--font-ui);font-size:0.8rem;color:var(--accent);background:var(--accent-dim);padding:0.25rem 0.6rem;border-radius:0}
+
+.t-technomancer .target-panel{background:var(--surface);border:1px solid var(--border);padding:2.5rem 1.5rem;text-align:center;margin-bottom:1rem;position:relative}
+.t-technomancer .target-panel::before{content:'';position:absolute;inset:4px;border:1px solid rgba(0,255,136,0.08);pointer-events:none}
+.t-technomancer .target-text{font-family:var(--font-display);font-size:1.5rem;color:var(--heading);display:flex;flex-wrap:wrap;justify-content:center;gap:0.15rem}
+.t-technomancer .target-letter{display:inline-block;padding:0.1rem 0.15rem;cursor:pointer;transition:all var(--transition);border:1px solid transparent}
+.t-technomancer .target-letter:hover{color:var(--accent);border-color:var(--accent-dim);text-shadow:0 0 8px var(--accent-dim)}
+.t-technomancer .target-letter.used{opacity:0.25;text-decoration:line-through;text-decoration-color:var(--accent2)}
+
+.t-technomancer .ctrl-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;padding:0.75rem;background:var(--surface);border:1px solid var(--border)}
+.t-technomancer .ctrl-label{font-family:var(--font-ui);font-size:0.7rem;color:var(--text-dim);text-transform:uppercase}
+.t-technomancer .ctrl-slider{-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:0;flex:1;max-width:16rem}
+.t-technomancer .ctrl-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:0;cursor:pointer;box-shadow:0 0 8px var(--accent-dim)}
+.t-technomancer .btn{font-family:var(--font-ui);font-size:0.75rem;padding:0.45rem 1rem;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;transition:all var(--transition);text-transform:uppercase;letter-spacing:0.05em}
+.t-technomancer .btn:hover{color:var(--accent);border-color:var(--accent);box-shadow:0 0 12px var(--accent-dim)}
+.t-technomancer .btn.primary{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.t-technomancer .btn.primary:hover{background:var(--accent);color:var(--bg)}
+
+.t-technomancer .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem}
+.t-technomancer .meta-item{background:var(--surface);border:1px solid var(--border);padding:0.75rem 1rem}
+.t-technomancer .meta-key{font-family:var(--font-ui);font-size:0.6rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.25rem}
+.t-technomancer .meta-value{font-family:var(--font-ui);font-size:0.85rem;color:var(--heading)}
+
+/* ═══════════════════════════════════════════════════
+   THEME 2: MINIMAL
+   ═══════════════════════════════════════════════════ */
+.t-minimal{--bg:#ffffff;--surface:#f8f8fa;--surface-hover:#f0f0f4;--border:#e5e5ea;--text:#1a1a1e;--text-dim:#6e6e78;--heading:#1a1a1e;--accent:#1a1a1e;--accent-dim:rgba(0,0,0,0.06);--accent2:#0066ff;--accent2-dim:rgba(0,102,255,0.06);--accent3:#5856d6;--success:#34c759;--warning:#ff9500;--danger:#ff3b30;--shadow:0 1px 3px rgba(0,0,0,0.08);--radius:6px;--transition:150ms ease;--font-ui:Inter,system-ui,sans-serif;--font-display:Inter,system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-family:var(--font-body)}
+
+.t-minimal .nav-bar{display:flex;align-items:center;justify-content:space-between;padding:1rem 0;margin-bottom:3rem}
+.t-minimal .nav-brand{font-weight:700;font-size:1.05rem;color:var(--heading);text-decoration:none;letter-spacing:-0.01em}
+.t-minimal .nav-links{display:flex;gap:0.25rem}
+.t-minimal .nav-link{color:var(--text-dim);text-decoration:none;padding:0.35rem 0.75rem;border-radius:var(--radius);font-size:0.85rem;font-weight:500;transition:all var(--transition)}
+.t-minimal .nav-link:hover{color:var(--heading);background:var(--accent-dim)}
+.t-minimal .nav-link.active{color:var(--heading);background:var(--accent-dim)}
+
+.t-minimal .page-title{font-size:1.5rem;font-weight:700;color:var(--heading);margin-bottom:2rem;letter-spacing:-0.02em}
+
+.t-minimal .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:3rem}
+.t-minimal .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem 1.25rem;text-align:center;transition:box-shadow var(--transition)}
+.t-minimal .stat-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.t-minimal .stat-value{font-size:2.5rem;font-weight:700;color:var(--heading);line-height:1;letter-spacing:-0.02em}
+.t-minimal .stat-label{font-size:0.7rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin-top:0.5rem}
+
+.t-minimal .sigil-header{display:flex;align-items:baseline;gap:0.75rem;margin-bottom:2rem}
+.t-minimal .sigil-id{font-size:0.8rem;color:var(--text-dim);font-weight:500;background:var(--surface);padding:0.2rem 0.6rem;border-radius:var(--radius)}
+
+.t-minimal .target-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:3rem 2rem;text-align:center;margin-bottom:1rem}
+.t-minimal .target-text{font-size:1.35rem;color:var(--heading);font-weight:500;display:flex;flex-wrap:wrap;justify-content:center;gap:0.1rem;line-height:1.8}
+.t-minimal .target-letter{display:inline-block;padding:0.05rem 0.1rem;cursor:pointer;transition:all var(--transition);border-radius:3px}
+.t-minimal .target-letter:hover{background:var(--accent-dim);color:var(--accent)}
+.t-minimal .target-letter.used{opacity:0.2;text-decoration:line-through}
+
+.t-minimal .ctrl-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:2rem}
+.t-minimal .ctrl-label{font-size:0.75rem;color:var(--text-dim);font-weight:500}
+.t-minimal .ctrl-slider{-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:2px;flex:1;max-width:14rem}
+.t-minimal .ctrl-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--accent);border-radius:50%;cursor:pointer}
+.t-minimal .btn{font-size:0.8rem;font-weight:500;padding:0.5rem 1rem;border:1px solid var(--border);background:var(--bg);color:var(--heading);cursor:pointer;border-radius:var(--radius);transition:all var(--transition)}
+.t-minimal .btn:hover{background:var(--surface);border-color:var(--text-dim)}
+.t-minimal .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.t-minimal .btn.primary:hover{background:#333;border-color:#333}
+
+.t-minimal .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:2rem}
+.t-minimal .meta-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem 1rem}
+.t-minimal .meta-key{font-size:0.65rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.25rem}
+.t-minimal .meta-value{font-size:0.85rem;color:var(--heading);font-weight:500}
+
+/* ═══════════════════════════════════════════════════
+   THEME 3: MYSTICAL
+   ═══════════════════════════════════════════════════ */
+.t-mystical{--bg:#1a0a2e;--surface:#251545;--surface-hover:#2d1a52;--border:#3d2a5c;--border-gold:rgba(212,168,67,0.25);--text:#e8dcc8;--text-dim:#9b8ab5;--heading:#f0e6d3;--accent:#d4a843;--accent-dim:rgba(212,168,67,0.12);--accent2:#9b59b6;--accent2-dim:rgba(155,89,182,0.12);--accent3:#2ecc71;--success:#2ecc71;--warning:#e67e22;--danger:#c0392b;--shadow:0 4px 20px rgba(0,0,0,0.3);--radius:4px;--transition:200ms ease;--font-ui:Inter,system-ui,sans-serif;--font-display:'Cormorant Garamond',serif;--font-body:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-family:var(--font-body);background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E")}
+
+.t-mystical .nav-bar{display:flex;align-items:center;gap:0;padding:0.75rem 0;margin-bottom:2.5rem;border-bottom:1px solid var(--border-gold);position:relative}
+.t-mystical .nav-bar::after{content:'';position:absolute;bottom:-1px;left:0;width:80px;height:1px;background:var(--accent)}
+.t-mystical .nav-brand{font-family:var(--font-display);font-size:1.2rem;color:var(--accent);text-decoration:none;margin-right:2rem;font-weight:600;letter-spacing:0.04em;font-style:italic}
+.t-mystical .nav-link{color:var(--text-dim);text-decoration:none;padding:0.45rem 0.9rem;font-size:0.82rem;font-weight:400;transition:all var(--transition);border-radius:var(--radius)}
+.t-mystical .nav-link:hover{color:var(--accent);background:var(--accent-dim)}
+.t-mystical .nav-link.active{color:var(--accent)}
+
+.t-mystical .page-title{font-family:var(--font-display);font-size:1.6rem;color:var(--heading);margin-bottom:1.5rem;font-weight:600;font-style:italic;letter-spacing:0.02em}
+.t-mystical .page-title::after{content:'';display:block;width:60px;height:1px;background:var(--accent);margin-top:0.5rem}
+
+.t-mystical .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2.5rem}
+.t-mystical .stat-card{background:var(--surface);border:1px solid var(--border-gold);border-radius:var(--radius);padding:1.5rem 1.25rem;text-align:center;position:relative;box-shadow:inset 0 0 30px rgba(212,168,67,0.03);transition:all var(--transition)}
+.t-mystical .stat-card:hover{border-color:var(--accent);box-shadow:inset 0 0 30px var(--accent-dim),0 0 20px rgba(0,0,0,0.3)}
+.t-mystical .stat-value{font-family:var(--font-display);font-size:2.5rem;font-weight:700;background:linear-gradient(135deg,var(--accent),#f0d87c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.t-mystical .stat-label{font-family:var(--font-ui);font-size:0.65rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.12em;margin-top:0.5rem;font-weight:500}
+
+.t-mystical .sigil-header{display:flex;align-items:baseline;gap:1rem;margin-bottom:1.5rem}
+.t-mystical .sigil-id{font-family:var(--font-ui);font-size:0.75rem;color:var(--accent);background:var(--accent-dim);padding:0.2rem 0.7rem;border:1px solid var(--border-gold)}
+
+.t-mystical .target-panel{background:var(--surface);border:1px solid var(--border-gold);padding:2.5rem 1.5rem;text-align:center;margin-bottom:1rem;position:relative}
+.t-mystical .target-panel::before{content:'';position:absolute;top:6px;left:6px;width:20px;height:20px;border-top:1px solid var(--accent);border-left:1px solid var(--accent)}
+.t-mystical .target-panel::after{content:'';position:absolute;bottom:6px;right:6px;width:20px;height:20px;border-bottom:1px solid var(--accent);border-right:1px solid var(--accent)}
+.t-mystical .target-text{font-family:var(--font-display);font-size:1.5rem;color:var(--heading);display:flex;flex-wrap:wrap;justify-content:center;gap:0.15rem;font-style:italic}
+.t-mystical .target-letter{display:inline-block;padding:0.1rem 0.15rem;cursor:pointer;transition:all var(--transition)}
+.t-mystical .target-letter:hover{color:var(--accent);text-shadow:0 0 12px var(--accent-dim)}
+.t-mystical .target-letter.used{opacity:0.2;color:var(--accent2)}
+
+.t-mystical .ctrl-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;padding:0.75rem;background:var(--surface);border:1px solid var(--border)}
+.t-mystical .ctrl-label{font-family:var(--font-ui);font-size:0.7rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em}
+.t-mystical .ctrl-slider{-webkit-appearance:none;appearance:none;height:3px;background:var(--border);border-radius:0;flex:1;max-width:14rem}
+.t-mystical .ctrl-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--accent);border-radius:50%;cursor:pointer;box-shadow:0 0 10px var(--accent-dim)}
+.t-mystical .btn{font-family:var(--font-ui);font-size:0.78rem;padding:0.45rem 1.1rem;border:1px solid var(--border-gold);background:transparent;color:var(--text);cursor:pointer;border-radius:var(--radius);transition:all var(--transition);font-weight:500}
+.t-mystical .btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);box-shadow:0 0 15px var(--accent-dim)}
+.t-mystical .btn.primary{background:linear-gradient(135deg,var(--accent),#c4943a);border-color:var(--accent);color:var(--bg)}
+
+.t-mystical .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:1.5rem}
+.t-mystical .meta-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem 1rem}
+.t-mystical .meta-key{font-family:var(--font-ui);font-size:0.6rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.25rem}
+.t-mystical .meta-value{font-family:var(--font-ui);font-size:0.85rem;color:var(--heading)}
+
+/* ═══════════════════════════════════════════════════
+   THEME 4: CALM
+   ═══════════════════════════════════════════════════ */
+.t-calm{--bg:#f5f0e8;--surface:#ffffff;--surface-hover:#faf8f4;--border:#e8e0d4;--text:#3d3628;--text-dim:#8c8273;--heading:#3d3628;--accent:#5b7b5e;--accent-dim:rgba(91,123,94,0.08);--accent2:#8b6f5e;--accent2-dim:rgba(139,111,94,0.08);--accent3:#c4956a;--success:#7a9e7e;--warning:#d4b896;--danger:#c4956a;--shadow:0 2px 8px rgba(0,0,0,0.04);--radius:12px;--transition:300ms ease;--font-ui:Inter,system-ui,sans-serif;--font-display:Inter,system-ui,sans-serif;--font-body:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-family:var(--font-body)}
+
+.t-calm .nav-bar{display:flex;align-items:center;justify-content:space-between;padding:1rem 0;margin-bottom:3rem}
+.t-calm .nav-brand{font-weight:600;font-size:1rem;color:var(--heading);text-decoration:none;letter-spacing:-0.01em}
+.t-calm .nav-links{display:flex;gap:0.15rem}
+.t-calm .nav-link{color:var(--text-dim);text-decoration:none;padding:0.4rem 0.9rem;border-radius:var(--radius);font-size:0.85rem;font-weight:450;transition:all var(--transition)}
+.t-calm .nav-link:hover{color:var(--accent);background:var(--accent-dim)}
+.t-calm .nav-link.active{color:var(--accent);background:var(--accent-dim)}
+
+.t-calm .page-title{font-size:1.4rem;font-weight:600;color:var(--heading);margin-bottom:2rem;letter-spacing:-0.01em}
+
+.t-calm .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-bottom:3rem}
+.t-calm .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.75rem 1.5rem;text-align:center;box-shadow:var(--shadow);transition:all var(--transition)}
+.t-calm .stat-card:hover{box-shadow:0 4px 16px rgba(0,0,0,0.06);transform:translateY(-2px)}
+.t-calm .stat-value{font-size:2.5rem;font-weight:700;color:var(--accent);line-height:1}
+.t-calm .stat-label{font-size:0.7rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;font-weight:500;margin-top:0.5rem}
+
+.t-calm .sigil-header{display:flex;align-items:baseline;gap:0.75rem;margin-bottom:2rem}
+.t-calm .sigil-id{font-size:0.8rem;color:var(--accent);font-weight:500;background:var(--accent-dim);padding:0.25rem 0.75rem;border-radius:var(--radius)}
+
+.t-calm .target-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:3rem 2rem;text-align:center;margin-bottom:1rem;box-shadow:var(--shadow)}
+.t-calm .target-text{font-size:1.3rem;color:var(--heading);font-weight:450;display:flex;flex-wrap:wrap;justify-content:center;gap:0.1rem;line-height:2;letter-spacing:0.01em}
+.t-calm .target-letter{display:inline-block;padding:0.08rem 0.12rem;cursor:pointer;transition:all var(--transition);border-radius:6px}
+.t-calm .target-letter:hover{background:var(--accent-dim);color:var(--accent);transform:scale(1.05)}
+.t-calm .target-letter.used{opacity:0.22;text-decoration:line-through;text-decoration-color:var(--accent2);text-decoration-thickness:1px}
+
+.t-calm .ctrl-row{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;margin-bottom:2rem}
+.t-calm .ctrl-label{font-size:0.75rem;color:var(--text-dim);font-weight:450}
+.t-calm .ctrl-slider{-webkit-appearance:none;appearance:none;height:5px;background:var(--border);border-radius:3px;flex:1;max-width:14rem}
+.t-calm .ctrl-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;background:var(--accent);border-radius:50%;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.12);transition:all var(--transition)}
+.t-calm .ctrl-slider::-webkit-slider-thumb:hover{transform:scale(1.15)}
+.t-calm .btn{font-size:0.82rem;font-weight:500;padding:0.55rem 1.15rem;border:1px solid var(--border);background:var(--surface);color:var(--heading);cursor:pointer;border-radius:var(--radius);transition:all var(--transition);box-shadow:0 1px 2px rgba(0,0,0,0.03)}
+.t-calm .btn:hover{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,0.06)}
+.t-calm .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.t-calm .btn.primary:hover{background:#4e6b50;border-color:#4e6b50;color:#fff}
+
+.t-calm .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem;margin-bottom:2rem}
+.t-calm .meta-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:0.85rem 1rem;box-shadow:0 1px 2px rgba(0,0,0,0.02)}
+.t-calm .meta-key{font-size:0.65rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;margin-bottom:0.25rem}
+.t-calm .meta-value{font-size:0.85rem;color:var(--heading);font-weight:500}
+
+/* ═══════════════════════════════════════════════════
+   ACTION BAR (shared structure, themed)
+   ═══════════════════════════════════════════════════ */
+.action-bar{display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:2rem}
+
+/* ═══════════════════════════════════════════════════
+   NOTES SECTION (shared structure, themed)
+   ═══════════════════════════════════════════════════ */
+.notes-heading{font-size:1rem;font-weight:600;margin-bottom:1rem}
+.note-card{border:1px solid var(--border);padding:0.75rem 1rem;margin-bottom:0.5rem;border-radius:var(--radius);font-size:0.85rem}
+.note-card small{opacity:0.5;font-size:0.7rem;display:block;margin-top:0.25rem}
+</style>
+</head>
+<body>
+
+<div class="prototype-chrome">
+  <div class="theme-tabs">
+    <button class="theme-tab active" data-theme="technomancer">⚡ Technomancer</button>
+    <button class="theme-tab" data-theme="minimal">◻ Minimal</button>
+    <button class="theme-tab" data-theme="mystical">✦ Mystical</button>
+    <button class="theme-tab" data-theme="calm">🌿 Calm</button>
+  </div>
+
+  <!-- ═══════════════════ TECHNOMANCER ═══════════════════ -->
+  <div class="theme-panel active t-technomancer" data-theme="technomancer">
+
+    <div class="page-section">
+      <div class="page-label">Dashboard</div>
+      <nav class="nav-bar">
+        <span class="nav-brand">sigilshare</span>
+        <a class="nav-link active">Dashboard</a>
+        <a class="nav-link">Bulk Input</a>
+        <a class="nav-link">Needs Images</a>
+        <a class="nav-link">Activate</a>
+        <a class="nav-link">Tracker</a>
+        <a class="nav-link">Groups</a>
+        <a class="nav-link">Reports</a>
+      </nav>
+      <h1 class="page-title">system.status</h1>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">7</div><div class="stat-label">Need Images</div></div>
+        <div class="stat-card"><div class="stat-value">14</div><div class="stat-label">Feed Ready</div></div>
+        <div class="stat-card"><div class="stat-value">23</div><div class="stat-label">Created</div></div>
+        <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">Complete</div></div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-label">Sigil Detail — #42</div>
+      <nav class="nav-bar">
+        <span class="nav-brand">sigilshare</span>
+        <a class="nav-link">Dashboard</a>
+        <a class="nav-link">Bulk Input</a>
+        <a class="nav-link">Needs Images</a>
+        <a class="nav-link">Activate</a>
+        <a class="nav-link">Tracker</a>
+        <a class="nav-link">Groups</a>
+        <a class="nav-link">Reports</a>
+      </nav>
+      <div class="sigil-header">
+        <h1 class="page-title" style="margin-bottom:0">sigil #42</h1>
+        <span class="sigil-id">ACTIVE</span>
+      </div>
+      <div class="target-panel">
+        <div class="target-text">
+          <span class="target-letter">g</span><span class="target-letter">e</span><span class="target-letter">t</span>
+          <span> </span>
+          <span class="target-letter">1</span><span class="target-letter used">0</span>
+          <span> </span>
+          <span class="target-letter">n</span><span class="target-letter">e</span><span class="target-letter">w</span>
+          <span> </span>
+          <span class="target-letter">c</span><span class="target-letter">u</span><span class="target-letter used">s</span><span class="target-letter">t</span><span class="target-letter">o</span><span class="target-letter">m</span><span class="target-letter">e</span><span class="target-letter">r</span><span class="target-letter">s</span>
+          <span> </span>
+          <span class="target-letter">b</span><span class="target-letter">y</span>
+          <span> </span>
+          <span class="target-letter">j</span><span class="target-letter">u</span><span class="target-letter">n</span><span class="target-letter">e</span>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Target font size: 24px</span>
+        <input type="range" class="ctrl-slider" min="20" max="96" value="24">
+        <button class="btn">Shuffle</button>
+        <button class="btn">Rotate</button>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item"><div class="meta-key">Target group</div><div class="meta-value">business-growth</div></div>
+        <div class="meta-item"><div class="meta-key">Status</div><div class="meta-value">Activated</div></div>
+        <div class="meta-item"><div class="meta-key">Image attached</div><div class="meta-value">Yes</div></div>
+        <div class="meta-item"><div class="meta-key">Activations</div><div class="meta-value">3</div></div>
+      </div>
+      <div class="action-bar">
+        <button class="btn primary">Attach/Replace Image</button>
+        <button class="btn">Share</button>
+        <button class="btn">Mark Complete</button>
+      </div>
+      <div class="notes-heading">// notes</div>
+      <div class="note-card" style="background:var(--surface)">Activation felt unusually potent. Clear visualization.<br><small>2025-05-20 09:14</small></div>
+      <div class="note-card" style="background:var(--surface)">Second activation — less intensity, more trust in the process.<br><small>2025-05-25 14:30</small></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ MINIMAL ═══════════════════ -->
+  <div class="theme-panel t-minimal" data-theme="minimal">
+
+    <div class="page-section">
+      <div class="page-label">Dashboard</div>
+      <nav class="nav-bar">
+        <span class="nav-brand">Sigilshare</span>
+        <div class="nav-links">
+          <a class="nav-link active">Dashboard</a>
+          <a class="nav-link">Bulk Input</a>
+          <a class="nav-link">Needs Images</a>
+          <a class="nav-link">Activate</a>
+          <a class="nav-link">Tracker</a>
+          <a class="nav-link">Groups</a>
+          <a class="nav-link">Reports</a>
+        </div>
+      </nav>
+      <h1 class="page-title">Dashboard</h1>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">7</div><div class="stat-label">Need Images</div></div>
+        <div class="stat-card"><div class="stat-value">14</div><div class="stat-label">Feed Ready</div></div>
+        <div class="stat-card"><div class="stat-value">23</div><div class="stat-label">Created</div></div>
+        <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">Complete</div></div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-label">Sigil Detail — #42</div>
+      <nav class="nav-bar">
+        <span class="nav-brand">Sigilshare</span>
+        <div class="nav-links">
+          <a class="nav-link">Dashboard</a>
+          <a class="nav-link">Bulk Input</a>
+          <a class="nav-link">Needs Images</a>
+          <a class="nav-link">Activate</a>
+          <a class="nav-link">Tracker</a>
+          <a class="nav-link">Groups</a>
+          <a class="nav-link">Reports</a>
+        </div>
+      </nav>
+      <div class="sigil-header">
+        <h1 class="page-title" style="margin-bottom:0">Sigil #42</h1>
+        <span class="sigil-id">Activated</span>
+      </div>
+      <div class="target-panel">
+        <div class="target-text">
+          <span class="target-letter">g</span><span class="target-letter">e</span><span class="target-letter">t</span>
+          <span> </span>
+          <span class="target-letter">1</span><span class="target-letter used">0</span>
+          <span> </span>
+          <span class="target-letter">n</span><span class="target-letter">e</span><span class="target-letter">w</span>
+          <span> </span>
+          <span class="target-letter">c</span><span class="target-letter">u</span><span class="target-letter used">s</span><span class="target-letter">t</span><span class="target-letter">o</span><span class="target-letter">m</span><span class="target-letter">e</span><span class="target-letter">r</span><span class="target-letter">s</span>
+          <span> </span>
+          <span class="target-letter">b</span><span class="target-letter">y</span>
+          <span> </span>
+          <span class="target-letter">j</span><span class="target-letter">u</span><span class="target-letter">n</span><span class="target-letter">e</span>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Target font size: 24px</span>
+        <input type="range" class="ctrl-slider" min="20" max="96" value="24">
+        <button class="btn">Shuffle</button>
+        <button class="btn">Rotate</button>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item"><div class="meta-key">Target group</div><div class="meta-value">business-growth</div></div>
+        <div class="meta-item"><div class="meta-key">Status</div><div class="meta-value">Activated</div></div>
+        <div class="meta-item"><div class="meta-key">Image attached</div><div class="meta-value">Yes</div></div>
+        <div class="meta-item"><div class="meta-key">Activations</div><div class="meta-value">3</div></div>
+      </div>
+      <div class="action-bar">
+        <button class="btn primary">Attach/Replace Image</button>
+        <button class="btn">Share</button>
+        <button class="btn">Mark Complete</button>
+      </div>
+      <div class="notes-heading">Notes</div>
+      <div class="note-card">Activation felt unusually potent. Clear visualization.<br><small>2025-05-20 09:14</small></div>
+      <div class="note-card">Second activation — less intensity, more trust in the process.<br><small>2025-05-25 14:30</small></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ MYSTICAL ═══════════════════ -->
+  <div class="theme-panel t-mystical" data-theme="mystical">
+
+    <div class="page-section">
+      <div class="page-label">Dashboard</div>
+      <nav class="nav-bar">
+        <a class="nav-brand">Sigilshare</a>
+        <a class="nav-link active">Dashboard</a>
+        <a class="nav-link">Bulk Input</a>
+        <a class="nav-link">Needs Images</a>
+        <a class="nav-link">Activate</a>
+        <a class="nav-link">Tracker</a>
+        <a class="nav-link">Groups</a>
+        <a class="nav-link">Reports</a>
+      </nav>
+      <h1 class="page-title">The Grimoire</h1>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">7</div><div class="stat-label">Awaiting Form</div></div>
+        <div class="stat-card"><div class="stat-value">14</div><div class="stat-label">Ready to Activate</div></div>
+        <div class="stat-card"><div class="stat-value">23</div><div class="stat-label">Forged</div></div>
+        <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">Manifested</div></div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-label">Sigil Detail — #42</div>
+      <nav class="nav-bar">
+        <a class="nav-brand">Sigilshare</a>
+        <a class="nav-link">Dashboard</a>
+        <a class="nav-link">Bulk Input</a>
+        <a class="nav-link">Needs Images</a>
+        <a class="nav-link">Activate</a>
+        <a class="nav-link">Tracker</a>
+        <a class="nav-link">Groups</a>
+        <a class="nav-link">Reports</a>
+      </nav>
+      <div class="sigil-header">
+        <h1 class="page-title" style="margin-bottom:0">The Forty-Second Sigil</h1>
+        <span class="sigil-id">Active</span>
+      </div>
+      <div class="target-panel">
+        <div class="target-text">
+          <span class="target-letter">g</span><span class="target-letter">e</span><span class="target-letter">t</span>
+          <span> </span>
+          <span class="target-letter">1</span><span class="target-letter used">0</span>
+          <span> </span>
+          <span class="target-letter">n</span><span class="target-letter">e</span><span class="target-letter">w</span>
+          <span> </span>
+          <span class="target-letter">c</span><span class="target-letter">u</span><span class="target-letter used">s</span><span class="target-letter">t</span><span class="target-letter">o</span><span class="target-letter">m</span><span class="target-letter">e</span><span class="target-letter">r</span><span class="target-letter">s</span>
+          <span> </span>
+          <span class="target-letter">b</span><span class="target-letter">y</span>
+          <span> </span>
+          <span class="target-letter">j</span><span class="target-letter">u</span><span class="target-letter">n</span><span class="target-letter">e</span>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Font size: 24px</span>
+        <input type="range" class="ctrl-slider" min="20" max="96" value="24">
+        <button class="btn">Shuffle</button>
+        <button class="btn">Rotate</button>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item"><div class="meta-key">Target group</div><div class="meta-value">business-growth</div></div>
+        <div class="meta-item"><div class="meta-key">Status</div><div class="meta-value">Activated</div></div>
+        <div class="meta-item"><div class="meta-key">Image attached</div><div class="meta-value">Yes</div></div>
+        <div class="meta-item"><div class="meta-key">Activations</div><div class="meta-value">3</div></div>
+      </div>
+      <div class="action-bar">
+        <button class="btn primary">Attach Image</button>
+        <button class="btn">Share</button>
+        <button class="btn">Mark Complete</button>
+      </div>
+      <div class="notes-heading">Illuminations</div>
+      <div class="note-card" style="background:var(--surface)">Activation felt unusually potent. Clear visualization.<br><small>2025-05-20 09:14</small></div>
+      <div class="note-card" style="background:var(--surface)">Second activation — less intensity, more trust in the process.<br><small>2025-05-25 14:30</small></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ CALM ═══════════════════ -->
+  <div class="theme-panel t-calm" data-theme="calm">
+
+    <div class="page-section">
+      <div class="page-label">Dashboard</div>
+      <nav class="nav-bar">
+        <span class="nav-brand">Sigilshare</span>
+        <div class="nav-links">
+          <a class="nav-link active">Dashboard</a>
+          <a class="nav-link">Bulk Input</a>
+          <a class="nav-link">Needs Images</a>
+          <a class="nav-link">Activate</a>
+          <a class="nav-link">Tracker</a>
+          <a class="nav-link">Groups</a>
+          <a class="nav-link">Reports</a>
+        </div>
+      </nav>
+      <h1 class="page-title">Dashboard</h1>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">7</div><div class="stat-label">Need Images</div></div>
+        <div class="stat-card"><div class="stat-value">14</div><div class="stat-label">Feed Ready</div></div>
+        <div class="stat-card"><div class="stat-value">23</div><div class="stat-label">Created</div></div>
+        <div class="stat-card"><div class="stat-value">2</div><div class="stat-label">Complete</div></div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-label">Sigil Detail — #42</div>
+      <nav class="nav-bar">
+        <span class="nav-brand">Sigilshare</span>
+        <div class="nav-links">
+          <a class="nav-link">Dashboard</a>
+          <a class="nav-link">Bulk Input</a>
+          <a class="nav-link">Needs Images</a>
+          <a class="nav-link">Activate</a>
+          <a class="nav-link">Tracker</a>
+          <a class="nav-link">Groups</a>
+          <a class="nav-link">Reports</a>
+        </div>
+      </nav>
+      <div class="sigil-header">
+        <h1 class="page-title" style="margin-bottom:0">Sigil #42</h1>
+        <span class="sigil-id">Activated</span>
+      </div>
+      <div class="target-panel">
+        <div class="target-text">
+          <span class="target-letter">g</span><span class="target-letter">e</span><span class="target-letter">t</span>
+          <span> </span>
+          <span class="target-letter">1</span><span class="target-letter used">0</span>
+          <span> </span>
+          <span class="target-letter">n</span><span class="target-letter">e</span><span class="target-letter">w</span>
+          <span> </span>
+          <span class="target-letter">c</span><span class="target-letter">u</span><span class="target-letter used">s</span><span class="target-letter">t</span><span class="target-letter">o</span><span class="target-letter">m</span><span class="target-letter">e</span><span class="target-letter">r</span><span class="target-letter">s</span>
+          <span> </span>
+          <span class="target-letter">b</span><span class="target-letter">y</span>
+          <span> </span>
+          <span class="target-letter">j</span><span class="target-letter">u</span><span class="target-letter">n</span><span class="target-letter">e</span>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span class="ctrl-label">Target font size: 24px</span>
+        <input type="range" class="ctrl-slider" min="20" max="96" value="24">
+        <button class="btn">Shuffle</button>
+        <button class="btn">Rotate</button>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item"><div class="meta-key">Target group</div><div class="meta-value">business-growth</div></div>
+        <div class="meta-item"><div class="meta-key">Status</div><div class="meta-value">Activated</div></div>
+        <div class="meta-item"><div class="meta-key">Image attached</div><div class="meta-value">Yes</div></div>
+        <div class="meta-item"><div class="meta-key">Activations</div><div class="meta-value">3</div></div>
+      </div>
+      <div class="action-bar">
+        <button class="btn primary">Attach/Replace Image</button>
+        <button class="btn">Share</button>
+        <button class="btn">Mark Complete</button>
+      </div>
+      <div class="notes-heading">Notes</div>
+      <div class="note-card">Activation felt unusually potent. Clear visualization.<br><small>2025-05-20 09:14</small></div>
+      <div class="note-card">Second activation — less intensity, more trust in the process.<br><small>2025-05-25 14:30</small></div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// Theme tab switching
+document.querySelectorAll('.theme-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.theme-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.theme-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelector(`.theme-panel[data-theme="${tab.dataset.theme}"]`).classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>

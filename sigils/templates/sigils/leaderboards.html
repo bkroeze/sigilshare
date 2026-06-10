@@ -1,13 +1,39 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Leaderboards</h1>
-<p>Average time to complete: {{ avg_time|default:"No completed sigils yet" }}</p>
-<table class="ui celled table">
-  <thead><tr><th>User</th><th>Created</th><th>Activated</th><th>Activated Not Complete</th></tr></thead>
-  <tbody>
-  {% for row in users %}
-    <tr><td>{{ row.username }}</td><td>{{ row.sigils_created }}</td><td>{{ row.sigils_activated }}</td><td>{{ row.activated_not_complete }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<h1 class="page-title">The Ledger</h1>
+
+{% if avg_time %}
+  <p class="text-dim mb-xl">
+    Average time to manifestation: <span class="text-accent">{{ avg_time }}</span>
+  </p>
+{% else %}
+  <p class="text-dim mb-xl">No manifestations recorded yet.</p>
+{% endif %}
+
+<div class="table-wrapper">
+  <table class="theme-table">
+    <thead>
+      <tr>
+        <th>Practitioner</th>
+        <th>Forged</th>
+        <th>Activated</th>
+        <th>Awaiting Resolution</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in users %}
+      <tr>
+        <td>{{ row.username }}</td>
+        <td>{{ row.sigils_created }}</td>
+        <td>{{ row.sigils_activated }}</td>
+        <td>{{ row.activated_not_complete }}</td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="4" class="text-center text-dim">The ledger awaits its first entry.</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

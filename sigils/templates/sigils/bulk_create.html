@@ -1,12 +1,27 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Bulk Input</h1>
-<form class="ui form" method="post">
+<h1 class="page-title">Forge New Sigils</h1>
+<p class="text-dim mb-xl">Inscribe your intentions. One per line. Groups of related targets may share a name.</p>
+
+<form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  {% if target_groups %}
-    <p>Existing target groups: {{ target_groups|join:", " }}</p>
-  {% endif %}
-  <button class="ui primary button" type="submit">Create Sigils</button>
+  <div class="form-group">
+    <label class="form-label" for="{{ form.targets.id_for_label }}">Statements of Intent</label>
+    {{ form.targets }}
+    {% if form.targets.help_text %}
+      <span class="form-help">{{ form.targets.help_text }}</span>
+    {% endif %}
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="{{ form.target_group.id_for_label }}">Target Group <span class="text-muted">(optional)</span></label>
+    {{ form.target_group }}
+  </div>
+  <div class="form-group">
+    <label class="prefs-label" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+      {{ form.is_robofish }}
+      Robofish <span class="text-muted">(ringer sigil for baseline measurement)</span>
+    </label>
+  </div>
+  <button class="btn primary" type="submit">Forge</button>
 </form>
 {% endblock %}

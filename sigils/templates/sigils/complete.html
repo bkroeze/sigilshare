@@ -1,10 +1,17 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Mark Complete</h1>
-<p>{{ sigil.target }}</p>
-<form class="ui form" method="post">
+<h1 class="page-title">Complete the Working</h1>
+<p class="text-dim mb-xl">How did Sigil #{{ sigil.pk }} manifest?</p>
+
+<form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit">Save</button>
+  <div class="form-group">
+    <label class="form-label" for="{{ form.resolution.id_for_label }}">Resolution</label>
+    {{ form.resolution }}
+  </div>
+  <div class="btn-group">
+    <button class="btn primary" type="submit">Mark Complete</button>
+    <a class="btn" href="{% url 'sigils:detail' sigil.pk %}">Return</a>
+  </div>
 </form>
 {% endblock %}

@@ -1,18 +1,33 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Confirm Activation</h1>
-<form class="ui form" method="post">
+<h1 class="page-title">Seal the Activation</h1>
+
+<form class="prefs-form" method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit" name="continue" value="1">Save and Continue</button>
-  <button class="ui button" type="submit" name="continue" value="0">Save and Stop</button>
+  {% for field in form %}
+    <div class="form-group">
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}
+        <span class="form-help">{{ field.help_text }}</span>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <div class="btn-group">
+    <button class="btn primary" type="submit" name="continue" value="1">Seal and Continue</button>
+    <button class="btn" type="submit" name="continue" value="0">Seal and Rest</button>
+  </div>
 </form>
+
 <script>
 if (navigator.geolocation) {
   navigator.geolocation.getCurrentPosition(function(position) {
-    document.getElementById("id_latitude").value = position.coords.latitude.toFixed(6);
-    document.getElementById("id_longitude").value = position.coords.longitude.toFixed(6);
-    document.getElementById("id_accuracy_meters").value = position.coords.accuracy.toFixed(2);
+    var lat = document.getElementById("id_latitude");
+    var lon = document.getElementById("id_longitude");
+    var acc = document.getElementById("id_accuracy_meters");
+    if (lat) lat.value = position.coords.latitude.toFixed(6);
+    if (lon) lon.value = position.coords.longitude.toFixed(6);
+    if (acc) acc.value = position.coords.accuracy.toFixed(2);
   });
 }
 </script>

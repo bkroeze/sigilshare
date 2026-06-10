@@ -1,9 +1,17 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Invite to {{ group.name }}</h1>
-<form class="ui form" method="post">
+<h1 class="page-title">Invite to {{ group.name }}</h1>
+
+<form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit">Invite</button>
+  <div class="form-group">
+    <label class="form-label" for="{{ form.user.id_for_label }}">Practitioner to Invite</label>
+    {{ form.user }}
+    {% if form.user.errors %}
+      <span class="form-error">{{ form.user.errors.0 }}</span>
+    {% endif %}
+  </div>
+  <button class="btn primary" type="submit">Send Invitation</button>
+  <a class="btn" href="{% url 'sigils:group_detail' group.pk %}">Return</a>
 </form>
 {% endblock %}

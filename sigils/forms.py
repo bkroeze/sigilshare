@@ -6,10 +6,18 @@ from .models import Activation, GroupInvitation, Sigil, SigilGroup, SigilNote
 
 class BulkSigilForm(forms.Form):
     targets = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 12, "placeholder": "One statement of intent per line"}),
+        widget=forms.Textarea(attrs={
+            "rows": 12,
+            "placeholder": "One statement of intent per line",
+            "class": "form-textarea",
+        }),
         help_text="Enter one target per line.",
     )
-    target_group = forms.CharField(max_length=160, required=False)
+    target_group = forms.CharField(
+        max_length=160,
+        required=False,
+        widget=forms.TextInput(attrs={"class": "form-input"}),
+    )
     is_robofish = forms.BooleanField(required=False)
 
 
@@ -17,16 +25,29 @@ class SigilImageForm(forms.ModelForm):
     class Meta:
         model = Sigil
         fields = ["image"]
+        widgets = {
+            "image": forms.ClearableFileInput(attrs={"class": "form-input"}),
+        }
 
 
 class SigilNoteForm(forms.ModelForm):
     class Meta:
         model = SigilNote
         fields = ["body"]
+        widgets = {
+            "body": forms.Textarea(attrs={
+                "rows": 4,
+                "placeholder": "Record an observation...",
+                "class": "form-textarea",
+            }),
+        }
 
 
 class SigilCompleteForm(forms.Form):
-    resolution = forms.ChoiceField(choices=Sigil.Resolution.choices)
+    resolution = forms.ChoiceField(
+        choices=Sigil.Resolution.choices,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
 
 
 class ActivationForm(forms.ModelForm):
@@ -37,7 +58,11 @@ class ActivationForm(forms.ModelForm):
             "latitude": forms.HiddenInput(),
             "longitude": forms.HiddenInput(),
             "accuracy_meters": forms.HiddenInput(),
-            "note": forms.Textarea(attrs={"rows": 3}),
+            "note": forms.Textarea(attrs={
+                "rows": 3,
+                "placeholder": "Any impressions from this activation?",
+                "class": "form-textarea",
+            }),
         }
 
 
@@ -45,10 +70,16 @@ class GroupForm(forms.ModelForm):
     class Meta:
         model = SigilGroup
         fields = ["name"]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-input"}),
+        }
 
 
 class InviteForm(forms.Form):
-    username_or_email = forms.CharField(max_length=254)
+    username_or_email = forms.CharField(
+        max_length=254,
+        widget=forms.TextInput(attrs={"class": "form-input"}),
+    )
 
     def clean_username_or_email(self):
         value = self.cleaned_data["username_or_email"].strip()
@@ -61,7 +92,11 @@ class InviteForm(forms.Form):
 
 
 class ShareForm(forms.Form):
-    groups = forms.ModelMultipleChoiceField(queryset=SigilGroup.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
+    groups = forms.ModelMultipleChoiceField(
+        queryset=SigilGroup.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

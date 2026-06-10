@@ -1,19 +1,56 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">{{ group.name }}</h1>
-<a class="ui button" href="{% url 'sigils:group_invite' group.pk %}">Invite User</a>
-<h2 class="ui header">Members</h2>
-<ul>
-{% for membership in group.memberships.all %}
-  <li>{{ membership.user.username }} - {{ membership.get_status_display }}</li>
-{% endfor %}
-</ul>
-<h2 class="ui header">Pending Invitations</h2>
-<ul>
-{% for invitation in group.invitations.all %}
-  {% if not invitation.accepted_at %}
-    <li>{{ invitation.invited_user.username }} approvals: {{ invitation.approved_by.count }}</li>
+<h1 class="page-title">{{ group.name }}</h1>
+
+<div class="meta-grid mb-xl">
+  <div class="meta-item">
+    <div class="meta-key">Formed By</div>
+    <div class="meta-value">{{ group.creator.username }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="meta-key">Practitioners</div>
+    <div class="meta-value">{{ group.active_members.count }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="meta-key">Shared Sigils</div>
+    <div class="meta-value">{{ group.sigil_shares.count }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="meta-key">Formed</div>
+    <div class="meta-value">{{ group.created_at|date:"Y-m-d" }}</div>
+  </div>
+</div>
+
+<div class="btn-group mb-xl">
+  <a class="btn primary" href="{% url 'sigils:group_invite' group.pk %}">Invite Practitioner</a>
+</div>
+
+<h2 class="page-subtitle">Members</h2>
+<div class="theme-list mb-xl">
+  {% for member in group.active_members %}
+    <div class="theme-list-item">
+      <div class="item-content">
+        <span>{{ member.username }}</span>
+      </div>
+      <span class="text-dim" style="font-size:0.75rem;">{{ member.group_memberships.first.created_at|date:"Y-m-d" }}</span>
+    </div>
+  {% endfor %}
+</div>
+
+{% with pending=group.memberships.all %}
+  {% if pending %}
+    <h2 class="page-subtitle">Awaiting Approval</h2>
+    <div class="theme-list mb-xl">
+      {% for membership in pending %}
+        {% if membership.status == "pending" %}
+          <div class="theme-list-item">
+            <div class="item-content">
+              <span>{{ membership.user.username }}</span>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
   {% endif %}
-{% endfor %}
-</ul>
+{% endwith %}
 {% endblock %}
