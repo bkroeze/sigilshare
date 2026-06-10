@@ -1,9 +1,10 @@
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilShare, UserPreference
+from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilShare, UserPreference, encode_target
 from .obscure import obscure_target, replace_numbers
 
 
@@ -33,6 +34,29 @@ class SigilWorkflowTests(TestCase):
         sigil.mark_complete(Sigil.Resolution.SUCCESS)
         sigil.refresh_from_db()
         self.assertEqual(sigil.status, Sigil.Status.COMPLETE)
+
+    def test_sigil_target_is_encoded_at_rest_and_decoded_on_read(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 10 customers")
+
+        with connection.cursor() as cursor:
+            cursor.execute("select target from sigils_sigil where id = %s", [sigil.pk])
+            stored_target = cursor.fetchone()[0]
+
+        self.assertEqual(stored_target, encode_target("Get 10 customers"))
+        self.assertNotEqual(stored_target, "Get 10 customers")
+        self.assertEqual(Sigil.objects.get(pk=sigil.pk).target, "Get 10 customers")
+
+    def test_sigil_target_is_not_double_encoded_on_save(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+        sigil.refresh_from_db()
+        sigil.save()
+
+        with connection.cursor() as cursor:
+            cursor.execute("select target from sigils_sigil where id = %s", [sigil.pk])
+            stored_target = cursor.fetchone()[0]
+
+        self.assertEqual(stored_target, encode_target("Get customers"))
+        self.assertEqual(Sigil.objects.get(pk=sigil.pk).target, "Get customers")
 
     def test_user_cannot_activate_same_sigil_twice(self):
         sigil = Sigil.objects.create(owner=self.alice, target="One", image=self._image())

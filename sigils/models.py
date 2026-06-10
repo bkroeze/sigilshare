@@ -1,8 +1,38 @@
+import base64
+import binascii
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q
 from django.utils import timezone
+
+ENCODED_TARGET_PREFIX = "b64:"
+
+
+def encode_target(value):
+    if not value or is_encoded_target(value):
+        return value
+    encoded = base64.b64encode(value.encode("utf-8")).decode("ascii")
+    return ENCODED_TARGET_PREFIX + encoded
+
+
+def decode_target(value):
+    if not is_encoded_target(value):
+        return value
+    encoded = value[len(ENCODED_TARGET_PREFIX):]
+    return base64.b64decode(encoded.encode("ascii"), validate=True).decode("utf-8")
+
+
+def is_encoded_target(value):
+    if not isinstance(value, str) or not value.startswith(ENCODED_TARGET_PREFIX):
+        return False
+    encoded = value[len(ENCODED_TARGET_PREFIX):]
+    try:
+        base64.b64decode(encoded.encode("ascii"), validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError, UnicodeEncodeError):
+        return False
+    return True
 
 
 class Sigil(models.Model):
@@ -31,8 +61,22 @@ class Sigil(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        if "target" in field_names:
+            instance.target = decode_target(instance.target)
+        return instance
+
     def __str__(self):
         return f"Sigil #{self.pk}"
+
+    def save(self, *args, **kwargs):
+        self.target = encode_target(self.target)
+        try:
+            super().save(*args, **kwargs)
+        finally:
+            self.target = decode_target(self.target)
 
     @property
     def has_image(self):
