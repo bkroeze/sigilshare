@@ -547,6 +547,15 @@ input[type="range"].theme-slider::-moz-range-thumb {
   font-weight: 500;
 }
 
+.target-group-form {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.target-group-form .form-select {
+  min-width: 0;
+}
+
 /* ══════════════════════════════════════════════════════════════
    NOTES (Detail page)
    ══════════════════════════════════════════════════════════════ */

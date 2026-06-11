@@ -4,7 +4,17 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilShare, UserPreference, encode_target
+from .models import (
+    Activation,
+    GroupInvitation,
+    GroupMembership,
+    Sigil,
+    SigilGroup,
+    SigilShare,
+    TargetGroup,
+    UserPreference,
+    encode_target,
+)
 from .obscure import obscure_target, replace_numbers
 
 
@@ -208,6 +218,57 @@ class SigilWorkflowTests(TestCase):
         response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
         self.assertContains(response, "GET CUSTOMERS")
         self.assertContains(response, "font-enochian")
+
+    def test_sigil_defaults_to_no_group_for_owner(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.target_group.name, TargetGroup.DEFAULT_NAME)
+        self.assertEqual(sigil.target_group.user, self.alice)
+
+    def test_owner_can_update_target_group_from_detail(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+        group = TargetGroup.objects.create(user=self.alice, name="Launch")
+        TargetGroup.objects.create(user=self.bob, name="Bob Group")
+        self.client.force_login(self.alice)
+
+        detail = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+        self.assertContains(detail, TargetGroup.DEFAULT_NAME)
+        self.assertContains(detail, "Launch")
+        self.assertNotContains(detail, "Bob Group")
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "target_group_update": "1",
+                "target_group": str(group.pk),
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.target_group, group)
+
+    def test_shared_viewer_cannot_update_target_group_from_detail(self):
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        GroupMembership.objects.create(group=group, user=self.bob, status=GroupMembership.Status.ACTIVE)
+        sigil = Sigil.objects.create(owner=self.alice, target="Shared", image=self._image())
+        bob_target_group = TargetGroup.objects.create(user=self.bob, name="Bob Group")
+        SigilShare.objects.create(sigil=sigil, group=group)
+        self.client.force_login(self.bob)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "target_group_update": "1",
+                "target_group": str(bob_target_group.pk),
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.target_group.name, TargetGroup.DEFAULT_NAME)
 
     def test_attach_image_uses_and_saves_display_preferences(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")

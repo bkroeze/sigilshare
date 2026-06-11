@@ -16,7 +16,7 @@
       <select name="target_group" class="form-select" style="width:auto;min-width:160px;">
         <option value="">All groups</option>
         {% for group in target_groups %}
-          <option value="{{ group }}" {% if target_group == group %}selected{% endif %}>{{ group }}</option>
+          <option value="{{ group.pk }}" {% if target_group == group.pk|stringformat:"s" %}selected{% endif %}>{{ group.name }}</option>
         {% endfor %}
       </select>
     {% endif %}

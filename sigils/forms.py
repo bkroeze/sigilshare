@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
-from .models import Activation, GroupInvitation, Sigil, SigilGroup, SigilNote
+from .models import Activation, GroupInvitation, Sigil, SigilGroup, SigilNote, TargetGroup
 
 
 class BulkSigilForm(forms.Form):
@@ -13,12 +13,18 @@ class BulkSigilForm(forms.Form):
         }),
         help_text="Enter one target per line.",
     )
-    target_group = forms.CharField(
-        max_length=160,
-        required=False,
-        widget=forms.TextInput(attrs={"class": "form-input"}),
+    target_group = forms.ModelChoiceField(
+        queryset=TargetGroup.objects.none(),
+        empty_label=None,
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     is_robofish = forms.BooleanField(required=False)
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user is not None:
+            self.fields["target_group"].queryset = TargetGroup.for_user(user)
+            self.fields["target_group"].initial = TargetGroup.default_for(user)
 
 
 class SigilImageForm(forms.ModelForm):
@@ -48,6 +54,22 @@ class SigilCompleteForm(forms.Form):
         choices=Sigil.Resolution.choices,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
+
+
+class SigilTargetGroupForm(forms.ModelForm):
+    class Meta:
+        model = Sigil
+        fields = ["target_group"]
+        widgets = {
+            "target_group": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target_group"].empty_label = None
+        if user is not None:
+            self.fields["target_group"].queryset = TargetGroup.for_user(user)
+            self.fields["target_group"].initial = self.instance.target_group or TargetGroup.default_for(user)
 
 
 class ActivationForm(forms.ModelForm):

@@ -18,8 +18,9 @@ from .forms import (
     SigilCompleteForm,
     SigilImageForm,
     SigilNoteForm,
+    SigilTargetGroupForm,
 )
-from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilNote, SigilShare
+from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilNote, SigilShare, TargetGroup
 from .models import UserPreference
 from .obscure import obscure_target
 
@@ -97,7 +98,7 @@ def dashboard(request):
 @login_required
 def bulk_create(request):
     if request.method == "POST":
-        form = BulkSigilForm(request.POST)
+        form = BulkSigilForm(request.POST, user=request.user)
         if form.is_valid():
             targets = [line.strip() for line in form.cleaned_data["targets"].splitlines() if line.strip()]
             for target in targets:
@@ -110,9 +111,8 @@ def bulk_create(request):
             messages.success(request, f"Created {len(targets)} sigils.")
             return redirect("sigils:needs_images")
     else:
-        form = BulkSigilForm()
-    target_groups = Sigil.objects.filter(owner=request.user).exclude(target_group="").values_list("target_group", flat=True).distinct()
-    return render(request, "sigils/bulk_create.html", {"form": form, "target_groups": target_groups})
+        form = BulkSigilForm(user=request.user)
+    return render(request, "sigils/bulk_create.html", {"form": form})
 
 
 @login_required
@@ -143,14 +143,36 @@ def sigil_detail(request, pk):
         _save_display_preferences(request, preferences)
         return redirect("sigils:detail", pk=sigil.pk)
 
-    note_form = SigilNoteForm(request.POST or None)
-    if request.method == "POST" and note_form.is_valid():
+    can_edit_target_group = sigil.owner_id == request.user.id
+    is_target_group_update = request.method == "POST" and request.POST.get("target_group_update") == "1"
+    target_group_form = SigilTargetGroupForm(
+        request.POST if is_target_group_update and can_edit_target_group else None,
+        instance=sigil,
+        user=request.user,
+    )
+    if is_target_group_update:
+        if not can_edit_target_group:
+            raise PermissionDenied
+        if target_group_form.is_valid():
+            target_group_form.save()
+            messages.success(request, "Target group updated.")
+            return redirect("sigils:detail", pk=sigil.pk)
+
+    is_note_create = request.method == "POST" and not is_target_group_update
+    note_form = SigilNoteForm(request.POST if is_note_create else None)
+    if is_note_create and note_form.is_valid():
         note = note_form.save(commit=False)
         note.sigil = sigil
         note.user = request.user
         note.save()
         return redirect("sigils:detail", pk=sigil.pk)
-    context = {"sigil": sigil, "note_form": note_form, "display_target": _display_target(sigil.target, preferences)}
+    context = {
+        "sigil": sigil,
+        "note_form": note_form,
+        "target_group_form": target_group_form,
+        "can_edit_target_group": can_edit_target_group,
+        "display_target": _display_target(sigil.target, preferences),
+    }
     context.update(_display_context(preferences))
     return render(request, "sigils/detail.html", context)
 
@@ -273,9 +295,9 @@ def tracker(request):
         sigils = sigils.filter(status=status)
     target_group = request.GET.get("target_group", "")
     if target_group:
-        sigils = sigils.filter(target_group=target_group)
-    groups = _visible_sigils(request.user).exclude(target_group="").values_list("target_group", flat=True).distinct()
-    return render(request, "sigils/tracker.html", {"sigils": sigils, "status": status, "target_groups": groups})
+        sigils = sigils.filter(target_group_id=target_group)
+    groups = TargetGroup.objects.filter(sigils__in=_visible_sigils(request.user)).distinct()
+    return render(request, "sigils/tracker.html", {"sigils": sigils, "status": status, "target_group": target_group, "target_groups": groups})
 
 
 @login_required

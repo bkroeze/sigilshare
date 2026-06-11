@@ -25,14 +25,26 @@
 <div class="meta-grid">
   <div class="meta-item">
     <div class="meta-key">Target Group</div>
-    <div class="meta-value">{{ sigil.target_group|default:"None" }}</div>
+    {% if can_edit_target_group %}
+      <form method="post" class="target-group-form">
+        {% csrf_token %}
+        <input type="hidden" name="target_group_update" value="1">
+        {{ target_group_form.target_group }}
+        {% if target_group_form.target_group.errors %}
+          <div class="form-error">{{ target_group_form.target_group.errors|join:", " }}</div>
+        {% endif %}
+        <button class="btn small primary" type="submit">Update</button>
+      </form>
+    {% else %}
+      <div class="meta-value">{{ sigil.target_group|default:"No Group" }}</div>
+    {% endif %}
   </div>
   <div class="meta-item">
     <div class="meta-key">Status</div>
     <div class="meta-value">{{ sigil.get_status_display }}</div>
   </div>
   <div class="meta-item">
-    <div class="meta-key">Image Attached</div>
+    <div class="meta-key">Image attached</div>
     <div class="meta-value">{{ sigil.has_image|yesno:"Yes,No" }}</div>
   </div>
   <div class="meta-item">
