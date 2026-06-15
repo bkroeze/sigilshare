@@ -1,6 +1,7 @@
 import random
 import re
 import string
+from hashlib import sha256
 
 
 ONES = [
@@ -27,6 +28,11 @@ ONES = [
 ]
 TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 SCALES = [(1_000_000_000, "billion"), (1_000_000, "million"), (1_000, "thousand")]
+HASH_LENGTHS = {
+    "hash-8": 8,
+    "hash-10": 10,
+    "hash-12": 12,
+}
 
 
 def number_to_words(value):
@@ -54,6 +60,9 @@ def replace_numbers(text):
 
 
 def obscure_target(text, mode):
+    if mode in HASH_LENGTHS:
+        return sha256(text.encode("utf-8")).hexdigest()[: HASH_LENGTHS[mode]]
+
     text = replace_numbers(text).lower()
     kept_punctuation = "$£#" if mode == "obscured-bk" else ""
     text = "".join(

@@ -3,6 +3,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from hashlib import sha256
 
 from .models import (
     Activation,
@@ -219,6 +220,52 @@ class SigilWorkflowTests(TestCase):
         self.assertContains(response, "GET CUSTOMERS")
         self.assertContains(response, "font-enochian")
 
+    def test_hash_mode_displays_original_target_hash_and_resets_font(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_font=UserPreference.NeedsImageFont.THEBAN,
+        )
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "display_preferences": "1",
+                "mode": UserPreference.NeedsImageViewMode.HASH_8,
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_view_mode, UserPreference.NeedsImageViewMode.HASH_8)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.DEFAULT)
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+        self.assertContains(response, sha256(b"Get 1000 customers!").hexdigest()[:8])
+        self.assertContains(response, "font-default")
+
+    def test_hash_mode_does_not_force_default_after_user_changes_font(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.HASH_10,
+        )
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "display_preferences": "1",
+                "font": UserPreference.NeedsImageFont.CELESTIAL,
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_view_mode, UserPreference.NeedsImageViewMode.HASH_10)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.CELESTIAL)
+
     def test_sigil_defaults_to_no_group_for_owner(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
 
@@ -321,3 +368,10 @@ class SigilWorkflowTests(TestCase):
         self.assertIn("#", result)
         self.assertNotIn(",", result)
         self.assertNotIn("!", result)
+
+    def test_hash_modes_use_raw_target_and_requested_length(self):
+        target = "Win 1000 #1 spots!"
+
+        self.assertEqual(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_8), sha256(target.encode("utf-8")).hexdigest()[:8])
+        self.assertEqual(len(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_10)), 10)
+        self.assertEqual(len(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_12)), 12)

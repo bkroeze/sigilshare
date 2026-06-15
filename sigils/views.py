@@ -25,6 +25,13 @@ from .models import UserPreference
 from .obscure import obscure_target
 
 
+HASH_VIEW_MODES = {
+    UserPreference.NeedsImageViewMode.HASH_8,
+    UserPreference.NeedsImageViewMode.HASH_10,
+    UserPreference.NeedsImageViewMode.HASH_12,
+}
+
+
 def _visible_sigils(user):
     active_groups = SigilGroup.objects.filter(memberships__user=user, memberships__status=GroupMembership.Status.ACTIVE)
     return Sigil.objects.filter(Q(owner=user) | Q(shares__group__in=active_groups)).distinct()
@@ -59,6 +66,8 @@ def _save_display_preferences(request, preferences):
         preferences.needs_image_view_mode = mode
     if font in valid_fonts:
         preferences.needs_image_font = font
+    if request.POST.get("mode") in HASH_VIEW_MODES and "font" not in request.POST:
+        preferences.needs_image_font = UserPreference.NeedsImageFont.DEFAULT
     preferences.needs_image_force_uppercase = request.POST.get("force_uppercase") == "on"
     preferences.save(update_fields=["needs_image_view_mode", "needs_image_font", "needs_image_force_uppercase"])
 

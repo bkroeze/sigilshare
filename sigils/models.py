@@ -155,6 +155,9 @@ class UserPreference(models.Model):
         ORIGINAL = "original", "Original"
         OBSCURED_OG = "obscured-og", "Obscured-OG"
         OBSCURED_BK = "obscured-bk", "Obscured-BK"
+        HASH_8 = "hash-8", "Hash 8"
+        HASH_10 = "hash-10", "Hash 10"
+        HASH_12 = "hash-12", "Hash 12"
 
     class NeedsImageFont(models.TextChoices):
         DEFAULT = "default", "Default"
