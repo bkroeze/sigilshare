@@ -22,17 +22,21 @@ Export data only, not table definitions, for these tables:
 - `sigils_groupinvitation`
 - `sigils_groupinvitation_approved_by`
 - `sigils_groupmembership`
-- `sigils_sigil`
 - `sigils_sigilgroup`
 - `sigils_sigilnote`
 - `sigils_sigilshare`
 - `sigils_targetgroup`
+- `sigils_sigil`
 - `sigils_userpreference`
 
 The exported rows reference the existing Django user table. Import will work cleanly only if the same user IDs already exist in the target `artful.one` database.
 
 ## Notes
 
+`Sigil.target_group` is a foreign key to `sigils_targetgroup`; import Target Group rows before Sigil rows when the import tool enforces foreign keys.
+
 The `Sigil.image` field stores relative file paths such as `sigils/YYYY/MM/...`; the database import does not move those files. Copy the source media files separately after importing the rows.
+
+Templates, CSS, and bundled font assets are package data under the `sigils` app, so host deployments should only need to run `collectstatic` after installation.
 
 If importing with SQLite foreign key checks enabled, import after migrations have created the `sigils_*` tables and after the required users exist.
