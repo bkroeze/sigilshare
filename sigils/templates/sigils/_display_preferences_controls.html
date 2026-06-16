@@ -1,29 +1,29 @@
-<form class="ui form" method="post">
+<form class="prefs-form" method="post">
   {% csrf_token %}
   <input type="hidden" name="display_preferences" value="1">
-  <div class="field">
-    <label>Obscuration</label>
-    <div class="ui buttons">
+
+  <div class="prefs-section">
+    <span class="prefs-label">Obscuration</span>
+    <div class="prefs-buttons">
       {% for value, label in modes %}
-        <button class="ui button {% if mode == value %}active primary{% endif %}" type="submit" name="mode" value="{{ value }}">{{ label }}</button>
+        <button class="prefs-btn{% if mode == value %} active{% endif %}" type="submit" name="mode" value="{{ value }}">{{ label }}</button>
       {% endfor %}
     </div>
   </div>
-  <div class="inline fields">
-    <label>Title font</label>
-    {% for value, label in fonts %}
-      <div class="field">
-        <div class="ui radio checkbox">
-          <input type="radio" name="font" value="{{ value }}" id="font-{{ value }}" {% if font == value %}checked{% endif %} onchange="this.form.submit()">
-          <label for="font-{{ value }}">{{ label }}</label>
-        </div>
-      </div>
-    {% endfor %}
-  </div>
-  <div class="field">
-    <div class="ui checkbox">
-      <input type="checkbox" name="force_uppercase" id="force-uppercase" {% if force_uppercase %}checked{% endif %} onchange="this.form.submit()">
-      <label for="force-uppercase">Force uppercase</label>
+
+  <div class="prefs-section">
+    <span class="prefs-label">Title Font</span>
+    <div class="prefs-buttons">
+      {% for value, label in fonts %}
+        <button class="prefs-btn{% if font == value %} active{% endif %}" type="submit" name="font" value="{{ value }}">{{ label }}</button>
+      {% endfor %}
     </div>
+  </div>
+
+  <div class="prefs-section">
+    <label class="prefs-label" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+      <input type="checkbox" name="force_uppercase" {% if force_uppercase %}checked{% endif %} onchange="this.form.submit()">
+      Force Uppercase
+    </label>
   </div>
 </form>

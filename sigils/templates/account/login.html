@@ -1,11 +1,31 @@
 {% extends "sigils/base.html" %}
 {% load socialaccount %}
 {% block content %}
-<h1 class="ui header">Sign In</h1>
-<form class="ui form" method="post" action="{% url 'account_login' %}">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit">Sign In</button>
-</form>
-<a class="ui button" href="{% provider_login_url 'google' %}">Sign in with Google</a>
+<div style="max-width:400px;margin:4rem auto;">
+  <h1 class="page-title" style="text-align:center;">Enter the Sanctum</h1>
+
+  <form method="post" class="prefs-form">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="message error mb-lg">
+        Your credentials could not be verified. Try again.
+      </div>
+    {% endif %}
+    <div class="form-group">
+      <label class="form-label" for="{{ form.login.id_for_label }}">Login</label>
+      {{ form.login }}
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+      {{ form.password }}
+    </div>
+    {% if redirect_field_value %}
+      <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+    {% endif %}
+    <button class="btn primary" type="submit" style="width:100%;">Enter</button>
+  </form>
+
+  <div class="text-center text-dim mt-lg mb-sm">or</div>
+  <a class="btn" href="{% provider_login_url 'google' process='login' %}" style="width:100%;justify-content:center;">Continue with Google</a>
+</div>
 {% endblock %}

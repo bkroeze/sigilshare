@@ -3,8 +3,19 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from hashlib import sha256
 
-from .models import Activation, GroupInvitation, GroupMembership, Sigil, SigilGroup, SigilShare, UserPreference, encode_target
+from .models import (
+    Activation,
+    GroupInvitation,
+    GroupMembership,
+    Sigil,
+    SigilGroup,
+    SigilShare,
+    TargetGroup,
+    UserPreference,
+    encode_target,
+)
 from .obscure import obscure_target, replace_numbers
 
 
@@ -101,6 +112,31 @@ class SigilWorkflowTests(TestCase):
         self.assertContains(tracker, "Hidden image")
         self.assertNotContains(tracker, "hidden.png")
 
+    def test_tracker_ignores_invalid_target_group_filter(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Invalid group filter")
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:tracker"), {"status": "", "target_group": "abc"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, sigil.target)
+
+    def test_group_invite_renders_username_or_email_field(self):
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:group_invite", args=[group.pk]))
+
+        self.assertContains(response, 'name="username_or_email"')
+        self.assertNotContains(response, 'name="user"')
+
+    def test_login_renders_google_provider_entrypoint(self):
+        response = self.client.get(reverse("account_login"))
+
+        self.assertContains(response, "Continue with Google")
+        self.assertContains(response, "/accounts/google/login/")
+
     def test_confirmation_accepts_geolocation(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Geo", image=self._image())
         sigil.refresh_status()
@@ -165,7 +201,7 @@ class SigilWorkflowTests(TestCase):
         response = self.client.get(reverse("sigils:needs_images"))
         self.assertContains(response, "GET CUSTOMERS")
         self.assertContains(response, "font-theban")
-        self.assertContains(response, "theban/Theban.ttf.woff")
+        self.assertContains(response, "sigils/fonts/theban/Theban.ttf.woff")
 
     def test_needs_images_supports_celestial_font(self):
         Sigil.objects.create(owner=self.alice, target="Get customers")
@@ -184,7 +220,7 @@ class SigilWorkflowTests(TestCase):
         self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.CELESTIAL)
         response = self.client.get(reverse("sigils:needs_images"))
         self.assertContains(response, "font-celestial")
-        self.assertContains(response, "celestial/Celestial-Bold.ttf.woff")
+        self.assertContains(response, "sigils/fonts/celestial/Celestial-Bold.ttf.woff")
 
     def test_detail_uses_and_saves_display_preferences(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
@@ -208,6 +244,169 @@ class SigilWorkflowTests(TestCase):
         response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
         self.assertContains(response, "GET CUSTOMERS")
         self.assertContains(response, "font-enochian")
+
+    def test_hash_mode_displays_original_target_hash_and_resets_font(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_font=UserPreference.NeedsImageFont.THEBAN,
+        )
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "display_preferences": "1",
+                "mode": UserPreference.NeedsImageViewMode.HASH_8,
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_view_mode, UserPreference.NeedsImageViewMode.HASH_8)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.DEFAULT)
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+        self.assertContains(response, sha256(b"Get 1000 customers!").hexdigest()[:8])
+        self.assertContains(response, "font-default")
+
+    def test_hash_mode_does_not_force_default_after_user_changes_font(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.HASH_10,
+        )
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "display_preferences": "1",
+                "font": UserPreference.NeedsImageFont.CELESTIAL,
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        preferences = UserPreference.objects.get(user=self.alice)
+        self.assertEqual(preferences.needs_image_view_mode, UserPreference.NeedsImageViewMode.HASH_10)
+        self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.CELESTIAL)
+
+    def test_hash_mode_remaps_limited_font_hex_to_supported_letters(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.HASH_12,
+            needs_image_font=UserPreference.NeedsImageFont.THEBAN,
+        )
+        self.client.force_login(self.alice)
+        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[:12]
+        mapped_hash = raw_hash.upper().translate(str.maketrans("0123456789ABCDEF", "ABCDEFGHIJKLMNOP"))
+        unique_mapped_hash = "".join(dict.fromkeys(mapped_hash))
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+
+        self.assertContains(response, unique_mapped_hash)
+        self.assertNotContains(response, mapped_hash)
+        self.assertNotContains(response, raw_hash)
+        self.assertLess(len(unique_mapped_hash), len(mapped_hash))
+        self.assertContains(response, "font-theban")
+
+    def test_hash_mode_keeps_raw_hex_for_default_font(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.HASH_12,
+            needs_image_font=UserPreference.NeedsImageFont.DEFAULT,
+        )
+        self.client.force_login(self.alice)
+        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[:12]
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+
+        self.assertContains(response, raw_hash)
+        self.assertContains(response, "font-default")
+
+    def test_sigil_defaults_to_no_group_for_owner(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.target_group.name, TargetGroup.DEFAULT_NAME)
+        self.assertEqual(sigil.target_group.user, self.alice)
+
+    def test_bulk_create_can_create_new_target_group(self):
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:bulk_create"),
+            {
+                "targets": "Get customers\nLaunch newsletter",
+                "target_group": str(TargetGroup.default_for(self.alice).pk),
+                "new_target_group": "Launch",
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:needs_images"))
+        group = TargetGroup.objects.get(user=self.alice, name="Launch")
+        self.assertEqual(Sigil.objects.filter(owner=self.alice, target_group=group).count(), 2)
+
+    def test_owner_can_update_target_group_from_detail(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+        group = TargetGroup.objects.create(user=self.alice, name="Launch")
+        TargetGroup.objects.create(user=self.bob, name="Bob Group")
+        self.client.force_login(self.alice)
+
+        detail = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+        self.assertContains(detail, TargetGroup.DEFAULT_NAME)
+        self.assertContains(detail, "Launch")
+        self.assertNotContains(detail, "Bob Group")
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "target_group_update": "1",
+                "target_group": str(group.pk),
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.target_group, group)
+
+    def test_shared_viewer_cannot_update_target_group_from_detail(self):
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        GroupMembership.objects.create(group=group, user=self.bob, status=GroupMembership.Status.ACTIVE)
+        sigil = Sigil.objects.create(owner=self.alice, target="Shared", image=self._image())
+        bob_target_group = TargetGroup.objects.create(user=self.bob, name="Bob Group")
+        SigilShare.objects.create(sigil=sigil, group=group)
+        self.client.force_login(self.bob)
+
+        response = self.client.post(
+            reverse("sigils:detail", args=[sigil.pk]),
+            {
+                "target_group_update": "1",
+                "target_group": str(bob_target_group.pk),
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        sigil.refresh_from_db()
+        self.assertEqual(sigil.target_group.name, TargetGroup.DEFAULT_NAME)
+
+    def test_group_detail_renders_pending_invitations(self):
+        carol = get_user_model().objects.create_user(username="carol", email="carol@example.com", password="pass")
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        GroupMembership.objects.create(group=group, user=self.bob, status=GroupMembership.Status.ACTIVE)
+        invitation = GroupInvitation.objects.create(group=group, invited_user=carol, invited_by=self.alice)
+        invitation.approve(self.alice)
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:group_detail", args=[group.pk]))
+
+        self.assertContains(response, "Awaiting Approval")
+        self.assertContains(response, "carol")
+        self.assertContains(response, "1 / 2 approvals")
 
     def test_attach_image_uses_and_saves_display_preferences(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
@@ -260,3 +459,10 @@ class SigilWorkflowTests(TestCase):
         self.assertIn("#", result)
         self.assertNotIn(",", result)
         self.assertNotIn("!", result)
+
+    def test_hash_modes_use_raw_target_and_requested_length(self):
+        target = "Win 1000 #1 spots!"
+
+        self.assertEqual(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_8), sha256(target.encode("utf-8")).hexdigest()[:8])
+        self.assertEqual(len(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_10)), 10)
+        self.assertEqual(len(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_12)), 12)

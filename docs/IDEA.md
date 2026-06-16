@@ -16,7 +16,7 @@ When activating a sigil, it is important in this magical technique to "break the
 
 #### Primary app features
 
-- Sigil input.  Typically a user will input big sets of Targets, aka "Statements of Intent".  Often, but not always, these will be in groups for a specific named Goal.  It should be easy and fast to add up to dozens at once from a web UI, perhaps automatically adding a blank-entry-line as the previous is filled in.  It should be possible to attach already done sigil images to these as we go, but this is not the primary workflow.  Instead the primary workflow would be to collect Targets, and then browse them, adding sigils to Targets that don't have them yet.
+- Sigil input.  Typically a user will input big sets of Targets, aka "Statements of Intent".  Often, but not always, these will be in groups for a specific named Goal.  It should be easy and fast to add up to dozens at once from a web UI, selecting an existing Target Group or creating a new one for the batch.  It should be possible to attach already done sigil images to these as we go, but this is not the primary workflow.  Instead the primary workflow would be to collect Targets, and then browse them, adding sigils to Targets that don't have them yet.
 
 Note that adding an image to a sigil target should show *that* an image is attached, but never actually show it next to the image, once it has been initially updated and confirmed as correct.  No view anywhere should automatically show the target with its image - except for the confirmation moment.
 
@@ -45,10 +45,13 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
 - detail views NEVER show associated images, only whether there is one.
 - sigils should be updatable here (not the target text or image), and should include the ability to add notes, as well as to mark it "complete" with a "success/fail/not-applicable" status for the resolution.
   - sigils should be able to be shared to groups from this page as well
+  - sigil owners can update a sigil's Target Group from this page; shared viewers can see but not change it.
 - Sigils needing Images
   - target display preferences for obscuration, title font, and uppercase are shared with detail and attach-image views
+  - obscuration modes include original text, two randomized obscured-letter modes, and deterministic SHA-256 hash prefixes of 8, 10, or 12 hexadecimal characters
+  - selecting a hash mode without an explicit font resets the title font to Default; limited-letter sigil fonts display hash output by translating hex characters to supported letters and removing duplicates
   - detail views also include transient target controls for font size, per-letter muting, letter shuffling, and random per-letter rotation; these do not persist back to the sigil.
-- Sigil Tracker - lists by target, by default showing activated but not yet marked complete sigils but allowing filtering and sorting/filtering on dates, status, activation count, etc.
+- Sigil Tracker - lists by target, by default showing activated but not yet marked complete sigils but allowing filtering and sorting/filtering on dates, status, activation count, Target Group, etc.
 
 **Sigil Fields**
 - id
@@ -57,7 +60,7 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
 - target
 - image
 - is_robofish  <-- a "ringer" sigil that is important for baselining. At least one of these, if present, should always appear within the first 5 sigils shown in an activation feed.
-- target_group: free text, but shows existing target_groups for this user as a selector for speed on the input forms.
+- target_group: foreign key to a per-user `TargetGroup`; new sigils default to the user's `No Group` Target Group. Bulk input can create a new Target Group, detail pages can change it for owned sigils, and tracker filters use Target Group IDs.
 - status: needs-image, ready, activated, complete
 
 Sigil targets are stored in sqlite with a `b64:` base64 prefix as lightweight obscuration, not encryption.  The Django model decodes targets when loading and re-encodes them when saving; the migration encodes existing plaintext rows.
@@ -68,7 +71,7 @@ Activations should be many to 1 sigil, and in a separate table.
 
 Django app, write as a re-usable module with a wrapper site loading that module for development.
 
-Fomantic UI for CSS/interativity
+Custom static CSS for the app shell and display controls; bundled app templates, CSS, and font assets are included as package data for host projects.
 
 django-htmx for primary client/server strategy
 

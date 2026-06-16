@@ -1,7 +1,11 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Confirm Image</h1>
-<p>{{ sigil.target }}</p>
-<img class="ui large image" src="{{ sigil.image.url }}" alt="">
-<a class="ui primary button" href="{% url 'sigils:detail' sigil.pk %}">Confirmed</a>
+<div class="image-confirm">
+  <h1 class="page-title">The Bond Is Made</h1>
+  <p class="target-reveal">{{ sigil.target }}</p>
+  <img src="{{ sigil.image.url }}" alt="">
+  <div class="btn-group" style="justify-content:center;">
+    <a class="btn primary" href="{% url 'sigils:detail' sigil.pk %}">Confirmed — Return to Sigil</a>
+  </div>
+</div>
 {% endblock %}

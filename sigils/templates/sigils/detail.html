@@ -1,52 +1,103 @@
 {% extends "sigils/base.html" %}
 {% block content %}
 {% include "sigils/_display_preferences_styles.html" %}
-<h1 class="ui header">Sigil #{{ sigil.pk }}</h1>
+
+<div class="sigil-header">
+  <h1 class="page-title">Sigil #{{ sigil.pk }}</h1>
+  <span class="sigil-badge">{{ sigil.get_status_display }}</span>
+</div>
+
 {% include "sigils/_display_preferences_controls.html" %}
-<section class="sigil-target-display" style="--sigil-target-font-size: 20px;">
-  <span class="sigil-display-title font-{{ font }}">{{ display_target }}</span>
-</section>
-<div class="sigil-target-font-size-control">
-  <label for="target-font-size">Target font size: <span id="target-font-size-value">20px</span></label>
-  <input id="target-font-size" type="range" min="20" max="96" step="1" value="20">
-  <button class="ui button" id="target-shuffle" type="button">Shuffle</button>
-  <button class="ui button" id="target-rotate" type="button" aria-pressed="false">Rotate</button>
+
+<div class="target-panel">
+  <div class="sigil-display-title font-{{ font }}">
+    <span class="sigil-target-letter-placeholder">{{ display_target }}</span>
+  </div>
 </div>
-<div class="ui segment">
-  <p><strong>Target group:</strong> {{ sigil.target_group|default:"None" }}</p>
-  <p><strong>Status:</strong> {{ sigil.get_status_display }}</p>
-  <p><strong>Image attached:</strong> {{ sigil.has_image|yesno:"Yes,No" }}</p>
-  <p><strong>Activations:</strong> {{ sigil.activations.count }}</p>
+
+<div class="target-controls">
+  <span class="ctrl-label">Font size: <span id="target-font-size-value">20px</span></span>
+  <input id="target-font-size" class="theme-slider" type="range" min="20" max="96" step="1" value="20">
+  <button class="btn small" id="target-shuffle" type="button">Shuffle Letters</button>
+  <button class="btn small" id="target-rotate" type="button" aria-pressed="false">Rotate Letters</button>
 </div>
-<a class="ui button" href="{% url 'sigils:attach_image' sigil.pk %}">Attach/Replace Image</a>
-<a class="ui button" href="{% url 'sigils:share' sigil.pk %}">Share</a>
-<a class="ui button" href="{% url 'sigils:complete' sigil.pk %}">Mark Complete</a>
-<h2 class="ui header">Notes</h2>
-<form class="ui form" method="post">
-  {% csrf_token %}
-  {{ note_form.as_p }}
-  <button class="ui button" type="submit">Add Note</button>
-</form>
-<div class="ui divided list">
-{% for note in sigil.notes.all %}
-  <div class="item">{{ note.body }} <small>{{ note.created_at }}</small></div>
-{% endfor %}
+
+<div class="meta-grid">
+  <div class="meta-item">
+    <div class="meta-key">Target Group</div>
+    {% if can_edit_target_group %}
+      <form method="post" class="target-group-form">
+        {% csrf_token %}
+        <input type="hidden" name="target_group_update" value="1">
+        {{ target_group_form.target_group }}
+        {% if target_group_form.target_group.errors %}
+          <div class="form-error">{{ target_group_form.target_group.errors|join:", " }}</div>
+        {% endif %}
+        <button class="btn small primary" type="submit">Update</button>
+      </form>
+    {% else %}
+      <div class="meta-value">{{ sigil.target_group|default:"No Group" }}</div>
+    {% endif %}
+  </div>
+  <div class="meta-item">
+    <div class="meta-key">Status</div>
+    <div class="meta-value">{{ sigil.get_status_display }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="meta-key">Image attached</div>
+    <div class="meta-value">{{ sigil.has_image|yesno:"Yes,No" }}</div>
+  </div>
+  <div class="meta-item">
+    <div class="meta-key">Activations</div>
+    <div class="meta-value">{{ sigil.activations.count }}</div>
+  </div>
 </div>
+
+<div class="btn-group mb-xl">
+  <a class="btn primary" href="{% url 'sigils:attach_image' sigil.pk %}">Attach / Replace Image</a>
+  <a class="btn" href="{% url 'sigils:share' sigil.pk %}">Share with Coven</a>
+  <a class="btn danger" href="{% url 'sigils:complete' sigil.pk %}">Mark Complete</a>
+</div>
+
+<div class="notes-section">
+  <h2 class="page-subtitle">Illuminations</h2>
+
+  <form class="prefs-form" method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label" for="{{ note_form.body.id_for_label }}">Add an illumination</label>
+      {{ note_form.body }}
+    </div>
+    <button class="btn primary" type="submit">Record</button>
+  </form>
+
+  {% for note in sigil.notes.all %}
+    <div class="note-card">
+      {{ note.body }}
+      <span class="note-meta">{{ note.created_at|date:"Y-m-d H:i" }}</span>
+    </div>
+  {% empty %}
+    <div class="note-card">
+      <em class="text-dim">No illuminations yet. The first activation often brings clarity.</em>
+    </div>
+  {% endfor %}
+</div>
+
 <script>
   (function() {
     var slider = document.getElementById("target-font-size");
-    var value = document.getElementById("target-font-size-value");
-    var target = document.querySelector(".sigil-target-display");
-    var title = document.querySelector(".sigil-target-display .sigil-display-title");
+    var valueEl = document.getElementById("target-font-size-value");
+    var target = document.querySelector(".target-panel");
+    var title = document.querySelector(".target-panel .sigil-display-title");
     var shuffleButton = document.getElementById("target-shuffle");
     var rotateButton = document.getElementById("target-rotate");
     var isRotated = false;
 
-    if (!slider || !value || !target || !title || !shuffleButton || !rotateButton) {
+    if (!slider || !valueEl || !target || !title || !shuffleButton || !rotateButton) {
       return;
     }
 
-    var targetText = title.textContent;
+    var targetText = title.textContent.trim();
     title.textContent = "";
 
     Array.from(targetText).forEach(function(character) {
@@ -70,7 +121,7 @@
     function updateTargetFontSize() {
       var size = slider.value + "px";
       target.style.setProperty("--sigil-target-font-size", size);
-      value.textContent = size;
+      valueEl.textContent = size;
     }
 
     function letters() {
@@ -110,6 +161,7 @@
     function toggleRotations() {
       isRotated = !isRotated;
       rotateButton.setAttribute("aria-pressed", isRotated ? "true" : "false");
+      rotateButton.textContent = isRotated ? "Straighten Letters" : "Rotate Letters";
       letters().forEach(function(letter) {
         letter.style.transform = isRotated ? "rotate(" + randomRotation() + "deg)" : "";
       });

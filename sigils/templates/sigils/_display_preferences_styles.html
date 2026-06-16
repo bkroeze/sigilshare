@@ -2,65 +2,28 @@
 <style>
   @font-face {
     font-family: "Sigil Aik Bkr";
-    src: url("{% static 'aikbkr/aiq-bkr-extended.otf.woff2' %}") format("woff2");
+    src: url("{% static 'sigils/fonts/aikbkr/aiq-bkr-extended.otf.woff2' %}") format("woff2");
     font-display: swap;
   }
   @font-face {
     font-family: "Sigil Enochian";
-    src: url("{% static 'enochian/Schuelers-Enochian.ttf.woff' %}") format("woff");
+    src: url("{% static 'sigils/fonts/enochian/Schuelers-Enochian.ttf.woff' %}") format("woff");
     font-display: swap;
   }
   @font-face {
     font-family: "Sigil Celestial";
-    src: url("{% static 'celestial/Celestial-Bold.ttf.woff' %}") format("woff");
+    src: url("{% static 'sigils/fonts/celestial/Celestial-Bold.ttf.woff' %}") format("woff");
     font-display: swap;
   }
   @font-face {
     font-family: "Sigil Theban";
-    src: url("{% static 'theban/Theban.ttf.woff' %}") format("woff");
+    src: url("{% static 'sigils/fonts/theban/Theban.ttf.woff' %}") format("woff");
     font-display: swap;
   }
-  .sigil-display-title {
-    font-size: 1.35rem;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-  }
-  .sigil-target-display {
-    width: 100%;
-    padding: var(--sigil-target-font-size, 20px) 1rem;
-    text-align: center;
-  }
-  .sigil-target-display .sigil-display-title {
-    display: block;
-    font-size: var(--sigil-target-font-size, 20px);
-  }
-  .sigil-target-letter {
-    display: inline-block;
-    margin: 0;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-    line-height: inherit;
-    transform-origin: center;
-  }
-  .sigil-target-letter.is-used {
-    opacity: 0.28;
-  }
-  .sigil-target-font-size-control {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin: 1rem 0;
-  }
-  .sigil-target-font-size-control input[type="range"] {
-    max-width: 24rem;
-  }
-  .sigil-display-title.font-aik-bkr { font-family: "Sigil Aik Bkr", serif; }
-  .sigil-display-title.font-celestial { font-family: "Sigil Celestial", serif; }
-  .sigil-display-title.font-enochian { font-family: "Sigil Enochian", serif; }
-  .sigil-display-title.font-theban { font-family: "Sigil Theban", serif; }
+
+  /* Mystical font overrides — these override the default Cormorant Garamond */
+  .sigil-display-title.font-aik-bkr { font-family: "Sigil Aik Bkr", serif; font-style: normal; }
+  .sigil-display-title.font-celestial { font-family: "Sigil Celestial", serif; font-style: normal; }
+  .sigil-display-title.font-enochian { font-family: "Sigil Enochian", serif; font-style: normal; }
+  .sigil-display-title.font-theban { font-family: "Sigil Theban", serif; font-style: normal; }
 </style>

@@ -1,28 +1,55 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Sigil Tracker</h1>
-<form class="ui form" method="get">
-  <select name="status">
-    <option value="">All statuses</option>
-    <option value="activated" {% if status == "activated" %}selected{% endif %}>Activated</option>
-    <option value="ready" {% if status == "ready" %}selected{% endif %}>Ready</option>
-    <option value="complete" {% if status == "complete" %}selected{% endif %}>Complete</option>
-    <option value="needs-image" {% if status == "needs-image" %}selected{% endif %}>Needs image</option>
-  </select>
-  <button class="ui button" type="submit">Filter</button>
+<h1 class="page-title">The Tracker</h1>
+<p class="text-dim mb-lg">Follow the threads of your workings.</p>
+
+<form method="get" class="mb-lg">
+  <div class="flex gap-sm items-center flex-wrap">
+    <select name="status" class="form-select" style="width:auto;min-width:160px;">
+      <option value="">All states</option>
+      <option value="activated" {% if status == "activated" %}selected{% endif %}>Activated</option>
+      <option value="ready" {% if status == "ready" %}selected{% endif %}>Ready</option>
+      <option value="complete" {% if status == "complete" %}selected{% endif %}>Manifested</option>
+      <option value="needs-image" {% if status == "needs-image" %}selected{% endif %}>Awaiting Form</option>
+    </select>
+    {% if target_groups %}
+      <select name="target_group" class="form-select" style="width:auto;min-width:160px;">
+        <option value="">All groups</option>
+        {% for group in target_groups %}
+          <option value="{{ group.pk }}" {% if target_group == group.pk|stringformat:"s" %}selected{% endif %}>{{ group.name }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
+    <button class="btn primary" type="submit">Filter</button>
+  </div>
 </form>
-<table class="ui celled table">
-  <thead><tr><th>Target</th><th>Status</th><th>Image</th><th>Activations</th><th>Updated</th></tr></thead>
-  <tbody>
-  {% for sigil in sigils %}
-    <tr>
-      <td><a href="{% url 'sigils:detail' sigil.pk %}">{{ sigil.target }}</a></td>
-      <td>{{ sigil.get_status_display }}</td>
-      <td>{{ sigil.has_image|yesno:"Yes,No" }}</td>
-      <td>{{ sigil.activation_count }}</td>
-      <td>{{ sigil.updated_at }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+
+<div class="table-wrapper">
+  <table class="theme-table">
+    <thead>
+      <tr>
+        <th>Target</th>
+        <th>State</th>
+        <th>Image</th>
+        <th>Activations</th>
+        <th>Last Changed</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for sigil in sigils %}
+      <tr>
+        <td><a href="{% url 'sigils:detail' sigil.pk %}">{{ sigil.target }}</a></td>
+        <td>{{ sigil.get_status_display }}</td>
+        <td>{{ sigil.has_image|yesno:"Yes,No" }}</td>
+        <td>{{ sigil.activation_count }}</td>
+        <td>{{ sigil.updated_at|date:"Y-m-d H:i" }}</td>
+      </tr>
+    {% empty %}
+      <tr>
+        <td colspan="5" class="text-center text-dim">No sigils match this filter.</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

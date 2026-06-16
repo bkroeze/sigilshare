@@ -2,6 +2,7 @@ import base64
 import binascii
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q
@@ -35,6 +36,32 @@ def is_encoded_target(value):
     return True
 
 
+class TargetGroup(models.Model):
+    DEFAULT_NAME = "No Group"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="target_groups")
+    name = models.CharField(max_length=160)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "name"], name="unique_target_group_per_user")
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def default_for(cls, user):
+        return cls.objects.get_or_create(user=user, name=cls.DEFAULT_NAME)[0]
+
+    @classmethod
+    def for_user(cls, user):
+        cls.default_for(user)
+        return cls.objects.filter(user=user)
+
+
 class Sigil(models.Model):
     class Status(models.TextChoices):
         NEEDS_IMAGE = "needs-image", "Needs image"
@@ -51,7 +78,7 @@ class Sigil(models.Model):
     target = models.TextField()
     image = models.ImageField(upload_to="sigils/%Y/%m/", blank=True)
     is_robofish = models.BooleanField(default=False)
-    target_group = models.CharField(max_length=160, blank=True)
+    target_group = models.ForeignKey(TargetGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name="sigils")
     status = models.CharField(max_length=24, choices=Status.choices, default=Status.NEEDS_IMAGE)
     resolution = models.CharField(max_length=24, choices=Resolution.choices, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -72,6 +99,12 @@ class Sigil(models.Model):
         return f"Sigil #{self.pk}"
 
     def save(self, *args, **kwargs):
+        if self.owner_id and not self.target_group_id:
+            self.target_group = TargetGroup.default_for(self.owner)
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"target_group"}
+
         self.target = encode_target(self.target)
         try:
             super().save(*args, **kwargs)
@@ -121,6 +154,9 @@ class UserPreference(models.Model):
         ORIGINAL = "original", "Original"
         OBSCURED_OG = "obscured-og", "Obscured-OG"
         OBSCURED_BK = "obscured-bk", "Obscured-BK"
+        HASH_8 = "hash-8", "Hash 8"
+        HASH_10 = "hash-10", "Hash 10"
+        HASH_12 = "hash-12", "Hash 12"
 
     class NeedsImageFont(models.TextChoices):
         DEFAULT = "default", "Default"
@@ -178,7 +214,7 @@ class SigilGroup(models.Model):
         return self.name
 
     def active_members(self):
-        return settings.AUTH_USER_MODEL.objects.filter(group_memberships__group=self, group_memberships__status=GroupMembership.Status.ACTIVE)
+        return get_user_model().objects.filter(group_memberships__group=self, group_memberships__status=GroupMembership.Status.ACTIVE)
 
 
 class GroupMembership(models.Model):

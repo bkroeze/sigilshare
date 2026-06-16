@@ -1,9 +1,22 @@
 {% extends "sigils/base.html" %}
 {% block content %}
-<h1 class="ui header">Share Sigil</h1>
-<form class="ui form" method="post">
+<h1 class="page-title">Share with Covens</h1>
+<p class="text-dim mb-lg">Sharing Sigil #{{ sigil.pk }} allows your trusted circles to activate it alongside you.</p>
+
+<form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button class="ui primary button" type="submit">Save Sharing</button>
+  <div class="form-group">
+    <label class="form-label">Select Covens</label>
+    {% for checkbox in form.groups %}
+      <div class="prefs-btn" style="display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;margin-right:0.25rem;margin-bottom:0.25rem;">
+        {{ checkbox.tag }}
+        <span>{{ checkbox.choice_label }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="btn-group">
+    <button class="btn primary" type="submit">Save Shares</button>
+    <a class="btn" href="{% url 'sigils:detail' sigil.pk %}">Return</a>
+  </div>
 </form>
 {% endblock %}
