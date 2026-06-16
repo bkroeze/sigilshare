@@ -98,6 +98,12 @@ class Sigil(models.Model):
         return f"Sigil #{self.pk}"
 
     def save(self, *args, **kwargs):
+        if self.owner_id and not self.target_group_id:
+            self.target_group = TargetGroup.default_for(self.owner)
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"target_group"}
+
         self.target = encode_target(self.target)
         try:
             super().save(*args, **kwargs)
@@ -107,14 +113,6 @@ class Sigil(models.Model):
     @property
     def has_image(self):
         return bool(self.image)
-
-    def save(self, *args, **kwargs):
-        if self.owner_id and not self.target_group_id:
-            self.target_group = TargetGroup.default_for(self.owner)
-            update_fields = kwargs.get("update_fields")
-            if update_fields is not None:
-                kwargs["update_fields"] = set(update_fields) | {"target_group"}
-        super().save(*args, **kwargs)
 
     def refresh_status(self, save=True):
         if self.completed_at:

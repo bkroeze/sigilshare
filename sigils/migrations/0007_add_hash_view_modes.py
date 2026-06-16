@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("sigils", "0005_targetgroup_sigil_target_group_fk"),
+        ("sigils", "0006_targetgroup_sigil_target_group_fk"),
     ]
 
     operations = [

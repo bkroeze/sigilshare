@@ -28,7 +28,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        ("sigils", "0004_alter_userpreference_needs_image_font"),
+        ("sigils", "0005_encode_sigil_targets"),
     ]
 
     operations = [
