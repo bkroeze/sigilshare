@@ -220,7 +220,9 @@ def attach_image(request, pk):
         if form.is_valid():
             sigil = form.save()
             sigil.refresh_status()
-            return render(request, "sigils/image_confirm.html", {"sigil": sigil})
+            context = {"sigil": sigil, "display_target": _display_target(sigil.target, preferences)}
+            context.update(_display_context(preferences))
+            return render(request, "sigils/image_confirm.html", context)
     else:
         form = SigilImageForm(instance=sigil)
     context = {"sigil": sigil, "form": form, "display_target": _display_target(sigil.target, preferences)}
