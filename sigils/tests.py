@@ -333,6 +333,22 @@ class SigilWorkflowTests(TestCase):
         self.assertEqual(sigil.target_group.name, TargetGroup.DEFAULT_NAME)
         self.assertEqual(sigil.target_group.user, self.alice)
 
+    def test_bulk_create_can_create_new_target_group(self):
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:bulk_create"),
+            {
+                "targets": "Get customers\nLaunch newsletter",
+                "target_group": str(TargetGroup.default_for(self.alice).pk),
+                "new_target_group": "Launch",
+            },
+        )
+
+        self.assertRedirects(response, reverse("sigils:needs_images"))
+        group = TargetGroup.objects.get(user=self.alice, name="Launch")
+        self.assertEqual(Sigil.objects.filter(owner=self.alice, target_group=group).count(), 2)
+
     def test_owner_can_update_target_group_from_detail(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
         group = TargetGroup.objects.create(user=self.alice, name="Launch")
@@ -376,6 +392,21 @@ class SigilWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 403)
         sigil.refresh_from_db()
         self.assertEqual(sigil.target_group.name, TargetGroup.DEFAULT_NAME)
+
+    def test_group_detail_renders_pending_invitations(self):
+        carol = get_user_model().objects.create_user(username="carol", email="carol@example.com", password="pass")
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        GroupMembership.objects.create(group=group, user=self.bob, status=GroupMembership.Status.ACTIVE)
+        invitation = GroupInvitation.objects.create(group=group, invited_user=carol, invited_by=self.alice)
+        invitation.approve(self.alice)
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:group_detail", args=[group.pk]))
+
+        self.assertContains(response, "Awaiting Approval")
+        self.assertContains(response, "carol")
+        self.assertContains(response, "1 / 2 approvals")
 
     def test_attach_image_uses_and_saves_display_preferences(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")

@@ -18,6 +18,14 @@ class BulkSigilForm(forms.Form):
         empty_label=None,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
+    new_target_group = forms.CharField(
+        required=False,
+        max_length=160,
+        widget=forms.TextInput(attrs={
+            "class": "form-input",
+            "placeholder": "Optional new group name",
+        }),
+    )
     is_robofish = forms.BooleanField(required=False)
 
     def __init__(self, *args, user=None, **kwargs):
@@ -25,6 +33,9 @@ class BulkSigilForm(forms.Form):
         if user is not None:
             self.fields["target_group"].queryset = TargetGroup.for_user(user)
             self.fields["target_group"].initial = TargetGroup.default_for(user)
+
+    def clean_new_target_group(self):
+        return self.cleaned_data["new_target_group"].strip()
 
 
 class SigilImageForm(forms.ModelForm):

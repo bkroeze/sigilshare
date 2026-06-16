@@ -17,6 +17,10 @@
     {{ form.target_group }}
   </div>
   <div class="form-group">
+    <label class="form-label" for="{{ form.new_target_group.id_for_label }}">New Target Group</label>
+    {{ form.new_target_group }}
+  </div>
+  <div class="form-group">
     <label class="prefs-label" style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
       {{ form.is_robofish }}
       Robofish <span class="text-muted">(ringer sigil for baseline measurement)</span>

@@ -125,11 +125,17 @@ def bulk_create(request):
         form = BulkSigilForm(request.POST, user=request.user)
         if form.is_valid():
             targets = [line.strip() for line in form.cleaned_data["targets"].splitlines() if line.strip()]
+            target_group = form.cleaned_data["target_group"]
+            if form.cleaned_data["new_target_group"]:
+                target_group = TargetGroup.objects.get_or_create(
+                    user=request.user,
+                    name=form.cleaned_data["new_target_group"],
+                )[0]
             for target in targets:
                 Sigil.objects.create(
                     owner=request.user,
                     target=target,
-                    target_group=form.cleaned_data["target_group"],
+                    target_group=target_group,
                     is_robofish=form.cleaned_data["is_robofish"],
                 )
             messages.success(request, f"Created {len(targets)} sigils.")
@@ -288,7 +294,8 @@ def group_new(request):
 @login_required
 def group_detail(request, pk):
     group = get_object_or_404(SigilGroup, pk=pk, memberships__user=request.user, memberships__status=GroupMembership.Status.ACTIVE)
-    return render(request, "sigils/group_detail.html", {"group": group})
+    pending_invitations = group.invitations.filter(accepted_at__isnull=True).annotate(approval_count=Count("approved_by", distinct=True))
+    return render(request, "sigils/group_detail.html", {"group": group, "pending_invitations": pending_invitations})
 
 
 @login_required

@@ -37,20 +37,17 @@
   {% endfor %}
 </div>
 
-{% with pending=group.memberships.all %}
-  {% if pending %}
-    <h2 class="page-subtitle">Awaiting Approval</h2>
-    <div class="theme-list mb-xl">
-      {% for membership in pending %}
-        {% if membership.status == "pending" %}
-          <div class="theme-list-item">
-            <div class="item-content">
-              <span>{{ membership.user.username }}</span>
-            </div>
-          </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-  {% endif %}
-{% endwith %}
+{% if pending_invitations %}
+  <h2 class="page-subtitle">Awaiting Approval</h2>
+  <div class="theme-list mb-xl">
+    {% for invitation in pending_invitations %}
+      <div class="theme-list-item">
+        <div class="item-content">
+          <span>{{ invitation.invited_user.username }}</span>
+        </div>
+        <span class="text-dim" style="font-size:0.75rem;">{{ invitation.approval_count }} / {{ group.active_members.count }} approvals</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
 {% endblock %}

@@ -2,6 +2,7 @@ import base64
 import binascii
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q
@@ -213,7 +214,7 @@ class SigilGroup(models.Model):
         return self.name
 
     def active_members(self):
-        return settings.AUTH_USER_MODEL.objects.filter(group_memberships__group=self, group_memberships__status=GroupMembership.Status.ACTIVE)
+        return get_user_model().objects.filter(group_memberships__group=self, group_memberships__status=GroupMembership.Status.ACTIVE)
 
 
 class GroupMembership(models.Model):
