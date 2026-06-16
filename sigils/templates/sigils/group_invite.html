@@ -5,10 +5,10 @@
 <form method="post">
   {% csrf_token %}
   <div class="form-group">
-    <label class="form-label" for="{{ form.user.id_for_label }}">Practitioner to Invite</label>
-    {{ form.user }}
-    {% if form.user.errors %}
-      <span class="form-error">{{ form.user.errors.0 }}</span>
+    <label class="form-label" for="{{ form.username_or_email.id_for_label }}">Practitioner to Invite</label>
+    {{ form.username_or_email }}
+    {% if form.username_or_email.errors %}
+      <span class="form-error">{{ form.username_or_email.errors.0 }}</span>
     {% endif %}
   </div>
   <button class="btn primary" type="submit">Send Invitation</button>

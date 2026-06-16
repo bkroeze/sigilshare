@@ -112,6 +112,31 @@ class SigilWorkflowTests(TestCase):
         self.assertContains(tracker, "Hidden image")
         self.assertNotContains(tracker, "hidden.png")
 
+    def test_tracker_ignores_invalid_target_group_filter(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Invalid group filter")
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:tracker"), {"status": "", "target_group": "abc"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, sigil.target)
+
+    def test_group_invite_renders_username_or_email_field(self):
+        group = SigilGroup.objects.create(name="Lab", creator=self.alice)
+        GroupMembership.objects.create(group=group, user=self.alice, status=GroupMembership.Status.ACTIVE)
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:group_invite", args=[group.pk]))
+
+        self.assertContains(response, 'name="username_or_email"')
+        self.assertNotContains(response, 'name="user"')
+
+    def test_login_renders_google_provider_entrypoint(self):
+        response = self.client.get(reverse("account_login"))
+
+        self.assertContains(response, "Continue with Google")
+        self.assertContains(response, "/accounts/google/login/")
+
     def test_confirmation_accepts_geolocation(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Geo", image=self._image())
         sigil.refresh_status()

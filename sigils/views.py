@@ -318,7 +318,7 @@ def tracker(request):
     if status:
         sigils = sigils.filter(status=status)
     target_group = request.GET.get("target_group", "")
-    if target_group:
+    if target_group and target_group.isdigit():
         sigils = sigils.filter(target_group_id=target_group)
     groups = TargetGroup.objects.filter(sigils__in=_visible_sigils(request.user)).distinct()
     return render(request, "sigils/tracker.html", {"sigils": sigils, "status": status, "target_group": target_group, "target_groups": groups})
