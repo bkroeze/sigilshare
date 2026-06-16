@@ -18,7 +18,7 @@ When activating a sigil, it is important in this magical technique to "break the
 
 - Sigil input.  Typically a user will input big sets of Targets, aka "Statements of Intent".  Often, but not always, these will be in groups for a specific named Goal.  It should be easy and fast to add up to dozens at once from a web UI, selecting an existing Target Group or creating a new one for the batch.  It should be possible to attach already done sigil images to these as we go, but this is not the primary workflow.  Instead the primary workflow would be to collect Targets, and then browse them, adding sigils to Targets that don't have them yet.
 
-Note that adding an image to a sigil target should show *that* an image is attached, but never actually show it next to the image, once it has been initially updated and confirmed as correct.  No view anywhere should automatically show the target with its image - except for the confirmation moment.
+Note that adding an image to a sigil target should show *that* an image is attached, but never actually show the plaintext target next to the image, including during the confirmation moment.
 
 - Sigil activation
 
@@ -47,7 +47,7 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
   - sigils should be able to be shared to groups from this page as well
   - sigil owners can update a sigil's Target Group from this page; shared viewers can see but not change it.
 - Sigils needing Images
-  - target display preferences for obscuration, title font, and uppercase are shared with detail and attach-image views
+  - target display preferences for obscuration, title font, and uppercase are shared with detail, attach-image, and image-confirmation views
   - obscuration modes include original text, two randomized obscured-letter modes, and deterministic SHA-256 hash prefixes of 8, 10, or 12 hexadecimal characters
   - selecting a hash mode without an explicit font resets the title font to Default; limited-letter sigil fonts display hash output by translating hex characters to supported letters and removing duplicates
   - detail views also include transient target controls for font size, per-letter muting, letter shuffling, and random per-letter rotation; these do not persist back to the sigil.
