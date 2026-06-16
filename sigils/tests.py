@@ -29,6 +29,13 @@ class SigilWorkflowTests(TestCase):
     def _image(self, name="sigil.png"):
         return SimpleUploadedFile(name, b"not-a-real-png", content_type="image/png")
 
+    def _valid_image(self, name="sigil.gif"):
+        return SimpleUploadedFile(
+            name,
+            b"GIF87a\x01\x00\x01\x00\x80\x01\x00\x00\x00\x00\xff\xff\xff,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;",
+            content_type="image/gif",
+        )
+
     def test_status_transitions(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get 10 customers")
         self.assertEqual(sigil.status, Sigil.Status.NEEDS_IMAGE)
@@ -425,6 +432,26 @@ class SigilWorkflowTests(TestCase):
         response = self.client.get(reverse("sigils:attach_image", args=[sigil.pk]))
         self.assertContains(response, "Get customers")
         self.assertContains(response, "font-celestial")
+
+    def test_image_confirmation_uses_display_preferences(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.OBSCURED_OG,
+            needs_image_font=UserPreference.NeedsImageFont.CELESTIAL,
+        )
+        self.client.force_login(self.alice)
+
+        response = self.client.post(
+            reverse("sigils:attach_image", args=[sigil.pk]),
+            {"image": self._valid_image()},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "The Bond Is Made")
+        self.assertContains(response, "font-celestial")
+        self.assertContains(response, "sigil-display-title")
+        self.assertNotContains(response, "Get customers")
 
     def test_needs_images_defaults_to_default_font_without_uppercase(self):
         Sigil.objects.create(owner=self.alice, target="Get customers")

@@ -1,8 +1,12 @@
 {% extends "sigils/base.html" %}
 {% block content %}
+{% include "sigils/_display_preferences_styles.html" %}
+
 <div class="image-confirm">
   <h1 class="page-title">The Bond Is Made</h1>
-  <p class="target-reveal">{{ sigil.target }}</p>
+  <div class="target-panel">
+    <div class="sigil-display-title font-{{ font }}">{{ display_target }}</div>
+  </div>
   <img src="{{ sigil.image.url }}" alt="">
   <div class="btn-group" style="justify-content:center;">
     <a class="btn primary" href="{% url 'sigils:detail' sigil.pk %}">Confirmed — Return to Sigil</a>
