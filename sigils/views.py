@@ -30,6 +30,16 @@ HASH_VIEW_MODES = {
     UserPreference.NeedsImageViewMode.HASH_10,
     UserPreference.NeedsImageViewMode.HASH_12,
 }
+HASH_LIMITED_FONT_MODES = {
+    UserPreference.NeedsImageFont.CELESTIAL,
+    UserPreference.NeedsImageFont.ENOCHIAN,
+    UserPreference.NeedsImageFont.THEBAN,
+}
+HASH_LIMITED_FONT_TRANSLATION = str.maketrans("0123456789ABCDEF", "ABCDEFGHIJKLMNOP")
+
+
+def _deduplicate_display_chars(value):
+    return "".join(dict.fromkeys(value))
 
 
 def _visible_sigils(user):
@@ -77,6 +87,11 @@ def _display_target(target, preferences):
         display_target = target
     else:
         display_target = obscure_target(target, preferences.needs_image_view_mode)
+    if (
+        preferences.needs_image_view_mode in HASH_VIEW_MODES
+        and preferences.needs_image_font in HASH_LIMITED_FONT_MODES
+    ):
+        return _deduplicate_display_chars(display_target.upper().translate(HASH_LIMITED_FONT_TRANSLATION))
     if preferences.needs_image_force_uppercase:
         display_target = display_target.upper()
     return display_target

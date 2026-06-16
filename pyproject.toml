@@ -16,6 +16,9 @@ dependencies = [
 [tool.setuptools.packages.find]
 include = ["sigils*", "sigilshare_site*"]
 
+[tool.setuptools.package-data]
+sigils = ["templates/**/*.html", "static/**/*"]
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "sigilshare_site.settings"
 python_files = ["tests.py", "test_*.py", "*_tests.py"]

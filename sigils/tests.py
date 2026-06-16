@@ -176,7 +176,7 @@ class SigilWorkflowTests(TestCase):
         response = self.client.get(reverse("sigils:needs_images"))
         self.assertContains(response, "GET CUSTOMERS")
         self.assertContains(response, "font-theban")
-        self.assertContains(response, "theban/Theban.ttf.woff")
+        self.assertContains(response, "sigils/fonts/theban/Theban.ttf.woff")
 
     def test_needs_images_supports_celestial_font(self):
         Sigil.objects.create(owner=self.alice, target="Get customers")
@@ -195,7 +195,7 @@ class SigilWorkflowTests(TestCase):
         self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.CELESTIAL)
         response = self.client.get(reverse("sigils:needs_images"))
         self.assertContains(response, "font-celestial")
-        self.assertContains(response, "celestial/Celestial-Bold.ttf.woff")
+        self.assertContains(response, "sigils/fonts/celestial/Celestial-Bold.ttf.woff")
 
     def test_detail_uses_and_saves_display_preferences(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
@@ -265,6 +265,41 @@ class SigilWorkflowTests(TestCase):
         preferences = UserPreference.objects.get(user=self.alice)
         self.assertEqual(preferences.needs_image_view_mode, UserPreference.NeedsImageViewMode.HASH_10)
         self.assertEqual(preferences.needs_image_font, UserPreference.NeedsImageFont.CELESTIAL)
+
+    def test_hash_mode_remaps_limited_font_hex_to_supported_letters(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.HASH_12,
+            needs_image_font=UserPreference.NeedsImageFont.THEBAN,
+        )
+        self.client.force_login(self.alice)
+        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[:12]
+        mapped_hash = raw_hash.upper().translate(str.maketrans("0123456789ABCDEF", "ABCDEFGHIJKLMNOP"))
+        unique_mapped_hash = "".join(dict.fromkeys(mapped_hash))
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+
+        self.assertContains(response, unique_mapped_hash)
+        self.assertNotContains(response, mapped_hash)
+        self.assertNotContains(response, raw_hash)
+        self.assertLess(len(unique_mapped_hash), len(mapped_hash))
+        self.assertContains(response, "font-theban")
+
+    def test_hash_mode_keeps_raw_hex_for_default_font(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
+        UserPreference.objects.create(
+            user=self.alice,
+            needs_image_view_mode=UserPreference.NeedsImageViewMode.HASH_12,
+            needs_image_font=UserPreference.NeedsImageFont.DEFAULT,
+        )
+        self.client.force_login(self.alice)
+        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[:12]
+
+        response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
+
+        self.assertContains(response, raw_hash)
+        self.assertContains(response, "font-default")
 
     def test_sigil_defaults_to_no_group_for_owner(self):
         sigil = Sigil.objects.create(owner=self.alice, target="Get customers")
