@@ -3,14 +3,28 @@
 <h1 class="page-title">The Grimoire</h1>
 
 <div class="stats-grid">
+  {% if needs_image_count %}
+  <a class="stat-card stat-card-link" href="{% url 'sigils:random_needs_image' %}">
+    <div class="stat-value">{{ needs_image_count }}</div>
+    <div class="stat-label">Awaiting Form</div>
+  </a>
+  {% else %}
   <div class="stat-card">
     <div class="stat-value">{{ needs_image_count }}</div>
     <div class="stat-label">Awaiting Form</div>
   </div>
+  {% endif %}
+  {% if ready_count %}
+  <a class="stat-card stat-card-link" href="{% url 'sigils:activation_feed' %}">
+    <div class="stat-value">{{ ready_count }}</div>
+    <div class="stat-label">Ready to Activate</div>
+  </a>
+  {% else %}
   <div class="stat-card">
     <div class="stat-value">{{ ready_count }}</div>
     <div class="stat-label">Ready to Activate</div>
   </div>
+  {% endif %}
   <div class="stat-card">
     <div class="stat-value">{{ created_count }}</div>
     <div class="stat-label">Forged</div>
@@ -24,6 +38,6 @@
 <div class="btn-group">
   <a class="btn primary" href="{% url 'sigils:bulk_create' %}">Forge New Sigils</a>
   <a class="btn" href="{% url 'sigils:activation_feed' %}">Begin Activation</a>
-  <a class="btn" href="{% url 'sigils:needs_images' %}">Bestow Images</a>
+  <a class="btn" href="{% url 'sigils:random_needs_image' %}">Bestow Images</a>
 </div>
 {% endblock %}

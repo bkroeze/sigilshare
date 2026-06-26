@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("sigils/bulk/", views.bulk_create, name="bulk_create"),
     path("sigils/needs-images/", views.needs_images, name="needs_images"),
+    path("sigils/needs-images/random/", views.random_needs_image, name="random_needs_image"),
     path("sigils/<int:pk>/", views.sigil_detail, name="detail"),
     path("sigils/<int:pk>/image/", views.attach_image, name="attach_image"),
     path("sigils/<int:pk>/complete/", views.complete_sigil, name="complete"),

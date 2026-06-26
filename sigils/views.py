@@ -47,6 +47,17 @@ def _visible_sigils(user):
     return Sigil.objects.filter(Q(owner=user) | Q(shares__group__in=active_groups)).distinct()
 
 
+def _needs_image_sigils(user):
+    return Sigil.objects.filter(owner=user, status=Sigil.Status.NEEDS_IMAGE)
+
+
+def _choose_needs_image_sigil(user):
+    sigils = list(_needs_image_sigils(user))
+    if not sigils:
+        return None
+    return random.choice(sigils)
+
+
 def _choose_candidate(user):
     candidates = list(Sigil.activation_candidates_for(user))
     if not candidates:
@@ -111,7 +122,7 @@ def _display_context(preferences):
 def dashboard(request):
     visible = _visible_sigils(request.user)
     context = {
-        "needs_image_count": Sigil.objects.filter(owner=request.user, status=Sigil.Status.NEEDS_IMAGE).count(),
+        "needs_image_count": _needs_image_sigils(request.user).count(),
         "ready_count": Sigil.activation_candidates_for(request.user).count(),
         "created_count": Sigil.objects.filter(owner=request.user).count(),
         "complete_count": visible.filter(status=Sigil.Status.COMPLETE).count(),
@@ -152,7 +163,7 @@ def needs_images(request):
         _save_display_preferences(request, preferences)
         return redirect("sigils:needs_images")
 
-    sigils = Sigil.objects.filter(owner=request.user, status=Sigil.Status.NEEDS_IMAGE)
+    sigils = _needs_image_sigils(request.user)
     rows = []
     for sigil in sigils:
         rows.append({"sigil": sigil, "display_target": _display_target(sigil.target, preferences)})
@@ -163,6 +174,14 @@ def needs_images(request):
         "sigils/needs_images.html",
         context,
     )
+
+
+@login_required
+def random_needs_image(request):
+    sigil = _choose_needs_image_sigil(request.user)
+    if sigil is None:
+        return redirect("sigils:needs_images")
+    return redirect("sigils:detail", pk=sigil.pk)
 
 
 @login_required

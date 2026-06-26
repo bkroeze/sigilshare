@@ -165,6 +165,54 @@ class SigilWorkflowTests(TestCase):
         self.assertEqual(activation.note, "done")
         self.assertEqual(str(activation.latitude), "45.000000")
 
+    def test_dashboard_awaiting_form_card_opens_random_needs_image_detail(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Needs a vessel")
+        self.client.force_login(self.alice)
+
+        dashboard = self.client.get(reverse("sigils:dashboard"))
+
+        random_url = reverse("sigils:random_needs_image")
+        self.assertContains(dashboard, f'href="{random_url}"')
+        response = self.client.get(random_url)
+        self.assertRedirects(response, reverse("sigils:detail", args=[sigil.pk]))
+
+    def test_dashboard_bestow_images_button_uses_random_needs_image_redirect(self):
+        Sigil.objects.create(owner=self.alice, target="Needs a vessel")
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:dashboard"))
+
+        self.assertContains(response, f'<a class="btn" href="{reverse("sigils:random_needs_image")}">Bestow Images</a>')
+
+    def test_random_needs_image_falls_back_to_list_when_none_are_eligible(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Already ready", image=self._image())
+        sigil.refresh_status()
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:random_needs_image"))
+
+        self.assertRedirects(response, reverse("sigils:needs_images"))
+
+    def test_dashboard_ready_to_activate_card_links_to_activation_feed_when_nonzero(self):
+        sigil = Sigil.objects.create(owner=self.alice, target="Ready", image=self._image())
+        sigil.refresh_status()
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:dashboard"))
+
+        self.assertEqual(response.context["ready_count"], 1)
+        self.assertContains(response, f'<a class="stat-card stat-card-link" href="{reverse("sigils:activation_feed")}">')
+
+    def test_dashboard_zero_count_cards_remain_unlinked(self):
+        self.client.force_login(self.alice)
+
+        response = self.client.get(reverse("sigils:dashboard"))
+
+        self.assertEqual(response.context["needs_image_count"], 0)
+        self.assertEqual(response.context["ready_count"], 0)
+        self.assertNotContains(response, f'<a class="stat-card stat-card-link" href="{reverse("sigils:random_needs_image")}">')
+        self.assertNotContains(response, f'<a class="stat-card stat-card-link" href="{reverse("sigils:activation_feed")}">')
+
     def test_needs_images_defaults_to_original(self):
         Sigil.objects.create(owner=self.alice, target="Get 1000 customers!")
         self.client.force_login(self.alice)
