@@ -354,7 +354,7 @@ class SigilWorkflowTests(TestCase):
             needs_image_font=UserPreference.NeedsImageFont.THEBAN,
         )
         self.client.force_login(self.alice)
-        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[:12]
+        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[18:30]
         mapped_hash = raw_hash.upper().translate(str.maketrans("0123456789ABCDEF", "ABCDEFGHIJKLMNOP"))
         unique_mapped_hash = "".join(dict.fromkeys(mapped_hash))
 
@@ -374,7 +374,7 @@ class SigilWorkflowTests(TestCase):
             needs_image_font=UserPreference.NeedsImageFont.DEFAULT,
         )
         self.client.force_login(self.alice)
-        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[:12]
+        raw_hash = sha256(b"Get 1000 customers!").hexdigest()[18:30]
 
         response = self.client.get(reverse("sigils:detail", args=[sigil.pk]))
 
@@ -537,7 +537,8 @@ class SigilWorkflowTests(TestCase):
 
     def test_hash_modes_use_raw_target_and_requested_length(self):
         target = "Win 1000 #1 spots!"
+        digest = sha256(target.encode("utf-8")).hexdigest()
 
-        self.assertEqual(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_8), sha256(target.encode("utf-8")).hexdigest()[:8])
-        self.assertEqual(len(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_10)), 10)
-        self.assertEqual(len(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_12)), 12)
+        self.assertEqual(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_8), digest[:8])
+        self.assertEqual(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_10), digest[8:18])
+        self.assertEqual(obscure_target(target, UserPreference.NeedsImageViewMode.HASH_12), digest[18:30])

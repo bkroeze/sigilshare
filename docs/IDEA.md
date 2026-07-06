@@ -50,7 +50,7 @@ Sigil feeds therefore contain a list of sigils including all ready-for-activatio
   - dashboard shortcuts for nonzero `Awaiting Form` counts and the `Bestow Images` action choose one eligible owner-created sigil needing an image on the server and open that sigil's detail page; if none are eligible, the shortcut falls back to the full needs-images list.
   - dashboard shortcuts for nonzero `Ready to Activate` counts open the activation feed directly.
   - target display preferences for obscuration, title font, and uppercase are shared with detail, attach-image, and image-confirmation views
-  - obscuration modes include original text, two randomized obscured-letter modes, and deterministic SHA-256 hash prefixes of 8, 10, or 12 hexadecimal characters
+  - obscuration modes include original text, two randomized obscured-letter modes, and deterministic SHA-256 hash windows of 8, 10, or 12 hexadecimal characters
   - selecting a hash mode without an explicit font resets the title font to Default; limited-letter sigil fonts display hash output by translating hex characters to supported letters and removing duplicates
   - detail views also include transient target controls for font size, per-letter muting, letter shuffling, and random per-letter rotation; these do not persist back to the sigil.
 - Sigil Tracker - lists by target, by default showing activated but not yet marked complete sigils but allowing filtering and sorting/filtering on dates, status, activation count, Target Group, etc.

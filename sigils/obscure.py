@@ -28,10 +28,10 @@ ONES = [
 ]
 TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 SCALES = [(1_000_000_000, "billion"), (1_000_000, "million"), (1_000, "thousand")]
-HASH_LENGTHS = {
-    "hash-8": 8,
-    "hash-10": 10,
-    "hash-12": 12,
+HASH_SLICES = {
+    "hash-8": (0, 8),
+    "hash-10": (8, 18),
+    "hash-12": (18, 30),
 }
 
 
@@ -60,8 +60,9 @@ def replace_numbers(text):
 
 
 def obscure_target(text, mode):
-    if mode in HASH_LENGTHS:
-        return sha256(text.encode("utf-8")).hexdigest()[: HASH_LENGTHS[mode]]
+    if mode in HASH_SLICES:
+        start, end = HASH_SLICES[mode]
+        return sha256(text.encode("utf-8")).hexdigest()[start:end]
 
     text = replace_numbers(text).lower()
     kept_punctuation = "$£#" if mode == "obscured-bk" else ""
